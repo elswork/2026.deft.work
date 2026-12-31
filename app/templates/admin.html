@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#070a18" />
+  <title>Panel Admin &amp; Trazabilidad Viral · Nochevieja 2026</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="/static/admin.css" />
+</head>
+<body data-authenticated="{{ 'true' if authenticated else 'false' }}">
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="admin-shell">
+    <header class="admin-header">
+      <div class="brand-group">
+        <a href="/" class="brand-badge" target="_blank" rel="noopener">
+          <span class="brand-star" aria-hidden="true">✦</span>
+          <span>2026.deft.work</span>
+        </a>
+        <div class="title-block">
+          <h1>Observatorio &amp; Moderación Admin</h1>
+          <p class="subtitle">
+            Trazabilidad viral 100 % sin cookies ni IPs · Zona horaria <code>Europe/Madrid</code>
+          </p>
+        </div>
+      </div>
+
+      {% if authenticated %}
+      <div class="header-actions">
+        <span class="sync-pill" id="last-sync-pill" aria-live="polite">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="last-sync-text">Cargando…</span>
+        </span>
+        <button type="button" class="btn-chip" id="auto-refresh-btn" aria-pressed="true">
+          Auto 15s: ON
+        </button>
+        <button type="button" class="btn-chip" id="refresh-now-btn">
+          ↻ Actualizar
+        </button>
+        <button type="button" class="btn-chip" id="export-json-btn">
+          ⬇ JSON
+        </button>
+        <a href="/" class="btn-chip" target="_blank" rel="noopener">
+          🌌 Ver cielo ↗
+        </a>
+        <button type="button" class="btn-chip btn-chip-muted" id="logout-btn">
+          Salir
+        </button>
+      </div>
+      {% endif %}
+    </header>
+
+    {% if not auth_configured %}
+    <main class="auth-stage">
+      <section class="glass-card auth-card">
+        <h2>Falta configurar <code>ADMIN_PASSWORD</code></h2>
+        <p class="muted-copy">
+          Añade <code>ADMIN_PASSWORD</code> en el archivo <code>.env</code> del servicio y reinicia el contenedor para activar el panel de administración.
+        </p>
+      </section>
+    </main>
+    {% elif not authenticated %}
+    <main class="auth-stage">
+      <section class="glass-card auth-card" aria-labelledby="login-heading">
+        <div class="auth-orb" aria-hidden="true">✦</div>
+        <h2 id="login-heading">Acceso al Observatorio de Nochevieja</h2>
+        <p class="muted-copy">
+          Introduce la clave de administrador para consultar estadísticas virales en tiempo real y moderar las dedicatorias del cielo.
+        </p>
+
+        <form id="login-form" class="auth-form">
+          <div class="field-block">
+            <label class="field-label" for="current-password">Clave de administrador</label>
+            <div class="password-row">
+              <input
+                type="password"
+                id="current-password"
+                name="password"
+                class="text-input"
+                autocomplete="current-password"
+                enterkeyhint="done"
+                required
+                autofocus
+                placeholder="Introduce tu clave…"
+              />
+              <button
+                type="button"
+                class="btn-chip toggle-pw-btn"
+                id="toggle-pw-btn"
+                aria-pressed="false"
+                aria-controls="current-password"
+              >
+                Mostrar
+              </button>
+            </div>
+          </div>
+
+          <p class="form-error" id="login-error" role="alert"></p>
+
+          <button type="submit" class="btn-primary" id="login-submit-btn">
+            Entrar al panel
+          </button>
+        </form>
+      </section>
+    </main>
+    {% else %}
+    <main class="dashboard-main" id="dashboard-main">
+      <!-- KPI Grid -->
+      <section class="kpi-grid" aria-label="Indicadores principales">
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">✦ Estrellas creadas por gente</div>
+          <div class="kpi-value gold-text" id="kpi-organic-stars">—</div>
+          <div class="kpi-meta" id="kpi-stars-breakdown">Cargando desglose…</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">👁 Aperturas &amp; Ceremonias</div>
+          <div class="kpi-value" id="kpi-total-views">—</div>
+          <div class="kpi-meta" id="kpi-views-breakdown">—</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">💬 Radar WhatsApp / Telegram</div>
+          <div class="kpi-value cyan-text" id="kpi-og-previews">—</div>
+          <div class="kpi-meta" id="kpi-og-breakdown">Enlaces pegados en chats</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">🌱 Factor K &amp; Genealogía Viral</div>
+          <div class="kpi-value emerald-text" id="kpi-k-factor">—</div>
+          <div class="kpi-meta" id="kpi-viral-breakdown">—</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">📲 Compartidos &amp; Stories 9:16</div>
+          <div class="kpi-value rose-text" id="kpi-shares">—</div>
+          <div class="kpi-meta" id="kpi-shares-breakdown">—</div>
+        </article>
+
+        <article class="glass-card kpi-card">
+          <div class="kpi-label">🔥 Rituales &amp; Destellos</div>
+          <div class="kpi-value violet-text" id="kpi-rituals">—</div>
+          <div class="kpi-meta" id="kpi-rituals-breakdown">—</div>
+        </article>
+      </section>
+
+      <!-- Row 2: Hourly Activity & Conversion Funnel -->
+      <section class="two-col-grid">
+        <article class="glass-card panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Pulso por horas (Nochevieja · Madrid)</h2>
+              <p class="panel-sub">Visitas humanas, aperturas de estrellas, previsualizaciones en chats y nuevas estrellas creadas</p>
+            </div>
+            <div class="chart-legend" aria-hidden="true">
+              <span><i class="dot dot-gold"></i>Nuevas estrellas</span>
+              <span><i class="dot dot-cyan"></i>Aperturas</span>
+              <span><i class="dot dot-emerald"></i>Radar chats</span>
+              <span><i class="dot dot-violet"></i>Portada</span>
+            </div>
+          </div>
+          <div class="hourly-chart" id="hourly-chart" role="img" aria-label="Actividad horaria de las últimas horas"></div>
+        </article>
+
+        <article class="glass-card panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Embudo Viral &amp; Audiencia</h2>
+              <p class="panel-sub">Recorrido desde recibir un enlace hasta encender otra estrella</p>
+            </div>
+          </div>
+
+          <div class="funnel-list" id="funnel-list"></div>
+
+          <div class="dims-grid">
+            <div class="dim-box">
+              <h3>Dispositivos</h3>
+              <div class="pill-cloud" id="dim-device"></div>
+            </div>
+            <div class="dim-box">
+              <h3>Idiomas</h3>
+              <div class="pill-cloud" id="dim-lang"></div>
+            </div>
+            <div class="dim-box">
+              <h3>Colores de estrella</h3>
+              <div class="pill-cloud" id="dim-palette"></div>
+            </div>
+            <div class="dim-box">
+              <h3>Origen / Referrer</h3>
+              <div class="pill-cloud" id="dim-referrer"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Row 3: Live WhatsApp/Telegram Radar & Viral Genealogy Tree -->
+      <section class="two-col-grid">
+        <article class="glass-card panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Radar de Chats en Tiempo Real</h2>
+              <p class="panel-sub">Cada vez que alguien pega un enlace en WhatsApp, Telegram o X, su servidor pide la tarjeta OpenGraph</p>
+            </div>
+          </div>
+          <div class="pill-cloud bot-summary-row" id="bot-platforms-pills"></div>
+          <div class="feed-list" id="bot-recent-feed"></div>
+        </article>
+
+        <article class="glass-card panel-card">
+          <div class="panel-head">
+            <div>
+              <h2>Árbol Genealógico Viral (<code>parent_slug</code>)</h2>
+              <p class="panel-sub">Cadenas donde quien abrió una dedicatoria encendió después otra estrella para alguien más</p>
+            </div>
+          </div>
+          <div class="tree-container" id="viral-tree-container"></div>
+        </article>
+      </section>
+
+      <!-- Row 4: Full Moderation & Stars Directory -->
+      <section class="glass-card panel-card">
+        <div class="panel-head moderation-head">
+          <div>
+            <h2>Gestión y Moderación de Estrellas (<span id="table-count-badge">0</span>)</h2>
+            <p class="panel-sub">Filtra por texto, oculta del cielo público o elimina definitivamente mensajes de prueba o spam</p>
+          </div>
+
+          <div class="moderation-controls">
+            <div class="filter-pills" id="star-filter-pills" role="group" aria-label="Filtrar tipo de estrellas">
+              <button type="button" class="filter-pill active" data-filter="all">Todas</button>
+              <button type="button" class="filter-pill" data-filter="organic">De usuarios</button>
+              <button type="button" class="filter-pill" data-filter="public">Públicas</button>
+              <button type="button" class="filter-pill" data-filter="private">Privadas</button>
+              <button type="button" class="filter-pill" data-filter="seed">Semilla (12)</button>
+            </div>
+            <label class="sr-only" for="star-search-input">Buscar por remitente, destinatario, mensaje o slug</label>
+            <input
+              type="search"
+              id="star-search-input"
+              class="text-input search-input"
+              enterkeyhint="search"
+              placeholder="Buscar remitente, destinatario, texto o slug…"
+            />
+          </div>
+        </div>
+
+        <div class="toast-banner" id="admin-toast" role="status" aria-live="polite" hidden></div>
+
+        <div tabindex="0" role="region" aria-labelledby="stars-table-caption" class="table-wrapper">
+          <table id="stars-table">
+            <caption id="stars-table-caption" class="sr-only">
+              Listado completo de estrellas y dedicatorias de Nochevieja 2026
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Estrella</th>
+                <th scope="col">De → Para</th>
+                <th scope="col">Dedicatoria</th>
+                <th scope="col">Impacto</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Hora</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="stars-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Native Accessible Destructive Confirmation Modal -->
+    <dialog id="confirm-delete-dialog" class="admin-dialog" aria-labelledby="confirm-delete-title">
+      <h1 id="confirm-delete-title" class="dialog-title">¿Borrar esta estrella definitivamente?</h1>
+      <p class="dialog-desc" id="confirm-delete-summary"></p>
+      <blockquote class="dialog-quote" id="confirm-delete-quote"></blockquote>
+      <p class="dialog-warn">
+        Esta acción eliminará el mensaje de la base de datos y su enlace <code>/d/…</code> dejará de existir. Si solo quieres quitarla del cielo compartido sin romper el enlace privado, usa el botón <strong>Ocultar</strong>.
+      </p>
+      <form method="dialog" class="dialog-actions">
+        <button value="cancel" class="btn-chip" autofocus>Cancelar</button>
+        <button value="delete" class="btn-danger">Sí, borrar estrella</button>
+      </form>
+    </dialog>
+    {% endif %}
+  </div>
+
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

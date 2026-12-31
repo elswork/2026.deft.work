@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{{ meta_title }}</title>
+  <meta name="description" content="{{ meta_desc }}" />
+  <meta name="theme-color" content="#070a18" />
+  <link rel="canonical" href="{{ canonical_url }}" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+
+  <!-- OpenGraph / WhatsApp / Telegram -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Nochevieja 2026 · 2026.deft.work" />
+  <meta property="og:title" content="{{ meta_title }}" />
+  <meta property="og:description" content="{{ meta_desc }}" />
+  <meta property="og:url" content="{{ canonical_url }}" />
+  <meta property="og:image" content="{{ og_image_url }}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ meta_title }}" />
+  <meta name="twitter:description" content="{{ meta_desc }}" />
+  <meta name="twitter:image" content="{{ og_image_url }}" />
+
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <p class="sr-only" id="sr-context">Avisos del cielo de Nochevieja</p>
+  <div class="sr-only" id="sr-announcer" aria-live="polite"></div>
+
+  <div class="hud-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="brand-cluster">
+        <a href="/" class="chrome-pill brand-pill" id="home-brand-link">
+          <span class="brand-star" aria-hidden="true">✦</span>
+          <span data-i18n="brand_name">Nochevieja 2026</span>
+        </a>
+        <div class="chrome-pill" title="Estrellas encendidas en el cielo compartido">
+          <span class="live-dot" aria-hidden="true"></span>
+          <strong id="live-stars-count">{{ total_stars }}</strong>
+          <span class="brand-count-label" data-i18n="stars_lit_label">estrellas encendidas</span>
+        </div>
+      </div>
+
+      <div class="utility-cluster">
+        <div class="chrome-pill countdown-pill" id="countdown-pill" aria-live="off">
+          <span aria-hidden="true">⏳</span>
+          <span id="countdown-text">2027</span>
+        </div>
+        <button type="button" class="chrome-pill" id="ambient-btn" aria-pressed="false" title="Modo salón / Pantalla completa">
+          <span aria-hidden="true">⛶</span>
+          <span class="ambient-btn-label" data-i18n="ambient_mode">Modo salón</span>
+        </button>
+        <button type="button" class="chrome-pill" id="lang-btn" aria-label="Cambiar idioma / Switch language">
+          ES
+        </button>
+        <button type="button" class="chrome-pill" id="sound-btn" aria-pressed="true">
+          <span id="sound-icon" aria-hidden="true">🔔</span>
+          <span id="sound-label" data-i18n="sound_on">Sonido</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Active 12 Campanadas Banner -->
+    <div class="bells-banner" id="bells-banner" hidden>
+      <span id="bells-status-text">🔔 Preparando el carillón…</span>
+      <button type="button" class="bells-stop-btn" id="bells-stop-btn" data-i18n="stop_btn">Detener</button>
+    </div>
+
+    <!-- Center Stage -->
+    <main class="stage-center" id="stage-center">
+      <!-- Mode B: Home Hero -->
+      <section class="home-hero" id="home-hero">
+        <div class="eyebrow-tag">
+          <span aria-hidden="true">✦</span>
+          <span data-i18n="hero_eyebrow">El cielo compartido · 31 de diciembre</span>
+        </div>
+        <h1 class="hero-title" data-i18n="hero_title">Enciende una estrella para quien iluminó tu 2026</h1>
+        <p class="hero-sub" data-i18n="hero_sub">
+          Toca el cielo para lanzar pólvora silenciosa, pulsa cualquier estrella encendida para leer su deseo o dedica una cápsula personal con augurio para 2027.
+        </p>
+      </section>
+
+      <!-- Mode A (Step 1): Unveiling Envelope for /d/{slug} -->
+      <section class="unveil-box" id="unveil-box" hidden>
+        <div class="seal-orb" id="unveil-orb" aria-hidden="true">✦</div>
+        <div class="eyebrow-tag" id="unveil-badge">ESTRELLA #0001 · NOCHEVIEJA 2026</div>
+        <h1 class="unveil-title" id="unveil-title">Alguien ha encendido una estrella para ti</h1>
+        <p class="unveil-sub" id="unveil-sub">
+          En la última noche de 2026 han guardado una dedicatoria y un augurio de 2027 con tu nombre.
+        </p>
+        <div class="midnight-lock-box" id="midnight-lock-box" hidden>
+          🔒 <span id="midnight-lock-text">Cápsula sellada hasta medianoche (00:00)</span>
+        </div>
+        <button type="button" class="btn-gold" id="unveil-open-btn">
+          <span aria-hidden="true">✦</span>
+          <span id="unveil-open-label" data-i18n="open_my_star">Abrir mi estrella</span>
+        </button>
+      </section>
+
+      <!-- Mode A (Step 2): Revealed Dedication Card -->
+      <article class="dedication-card" id="dedication-card" hidden>
+        <div class="card-meta-row">
+          <span class="star-number-badge" id="card-star-badge">✦ ESTRELLA #0001 · CIELO DE 2026</span>
+          <button type="button" class="spark-pill-btn" id="card-spark-btn">
+            <span aria-hidden="true">✦</span>
+            <span data-i18n="send_spark">Enviar destello</span>
+            (<span id="card-spark-count">1</span>)
+          </button>
+        </div>
+
+        <h1 class="dedication-recipient" id="card-recipient">Para ti</h1>
+        <blockquote class="dedication-body" id="card-message"></blockquote>
+        <div class="dedication-sender" id="card-sender"></div>
+
+        <div class="augury-box">
+          <div class="augury-header">
+            <span class="augury-label" data-i18n="augury_title">🔮 Tu augurio para 2027</span>
+            <button type="button" class="augury-reroll-btn" id="augury-reroll-btn" data-i18n="augury_reroll">
+              ↻ Otra chispa
+            </button>
+          </div>
+          <p class="augury-text" id="card-augury"></p>
+        </div>
+
+        <div class="card-actions">
+          <button type="button" class="btn-gold" command="show-modal" commandfor="compose-dialog" data-open-dialog="compose-dialog">
+            <span aria-hidden="true">✨</span>
+            <span data-i18n="cta_dedicate_another">Dedicar una estrella a otra persona</span>
+          </button>
+          <div class="card-sub-actions">
+            <button type="button" class="btn-ghost" id="card-story-btn">
+              <span aria-hidden="true">📸</span>
+              <span data-i18n="btn_story_card">Guardar postal Stories</span>
+            </button>
+            <button type="button" class="btn-ghost" id="card-share-again-btn">
+              <span aria-hidden="true">🔗</span>
+              <span data-i18n="btn_share_star">Compartir enlace</span>
+            </button>
+            <button type="button" class="btn-ghost" id="card-explore-sky-btn">
+              <span aria-hidden="true">🌌</span>
+              <span data-i18n="btn_explore_sky">Ver el cielo</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- Community Star Peek Pop-Card -->
+    <aside class="star-peek" id="star-peek" hidden aria-live="polite">
+      <div class="star-peek-top">
+        <span class="star-peek-title" id="peek-title">Para Marta</span>
+        <button type="button" class="star-peek-close" id="peek-close-btn" aria-label="Cerrar vista previa">✕</button>
+      </div>
+      <p class="star-peek-msg" id="peek-msg"></p>
+      <div class="star-peek-foot">
+        <span id="peek-sender">— De Eloy · #0012</span>
+        <button type="button" class="spark-pill-btn" id="peek-spark-btn">
+          <span aria-hidden="true">✦</span>
+          <span id="peek-spark-count">1</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Bottom Action Dock -->
+    <footer class="hud-bottom">
+      <div class="sky-whisper" id="sky-whisper" aria-live="polite"></div>
+
+      <!-- Subtle non-blocking mobile portrait -> landscape recommendation -->
+      <div class="landscape-hint" id="landscape-hint">
+        <span class="rotate-phone-icon" aria-hidden="true">📱↻</span>
+        <span data-i18n="landscape_recommend">Gira el móvil en horizontal para ver el cielo panorámico y la gran cuenta atrás</span>
+        <button type="button" class="landscape-dismiss-btn" id="landscape-dismiss-btn" aria-label="Ocultar aviso">✕</button>
+      </div>
+
+      <nav class="hud-dock" aria-label="Rituales de Nochevieja">
+        <button type="button" class="btn-gold" id="dock-compose-btn" command="show-modal" commandfor="compose-dialog" data-open-dialog="compose-dialog">
+          <span aria-hidden="true">✦</span>
+          <span data-i18n="dock_dedicate">Dedicar una estrella</span>
+        </button>
+        <button type="button" class="btn-ghost" id="dock-reopen-star-btn" hidden>
+          <span aria-hidden="true">💌</span>
+          <span data-i18n="dock_my_star">Mi dedicatoria</span>
+        </button>
+        <button type="button" class="btn-ghost btn-ember" id="dock-burn-btn" command="show-modal" commandfor="burn-dialog" data-open-dialog="burn-dialog">
+          <span aria-hidden="true">🔥</span>
+          <span data-i18n="dock_burn">Quemar algo de 2026</span>
+        </button>
+        <button type="button" class="btn-ghost" id="dock-bells-btn">
+          <span aria-hidden="true">🔔</span>
+          <span data-i18n="dock_bells">Las 12 Campanadas</span>
+        </button>
+      </nav>
+
+      <div class="hud-footnote" data-i18n="hud_footnote">
+        Toca o arrastra en el cielo para lanzar chispas · Pulsa una estrella brillante para leer su deseo · 2026.deft.work
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Compose a Star Dedication -->
+  <dialog id="compose-dialog" class="nv-dialog" closedby="any" aria-labelledby="compose-title">
+    <div class="dialog-header">
+      <h1 id="compose-title" class="dialog-title" data-i18n="compose_title">Dedica una estrella de Nochevieja</h1>
+      <button type="button" class="icon-close-btn" command="close" commandfor="compose-dialog" data-close-dialog="compose-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="dialog-lead" data-i18n="compose_lead">
+      Crea un enlace único con su propia constelación, tu mensaje y un augurio de buena suerte para 2027. Listo para enviar por WhatsApp o Telegram.
+    </p>
+
+    <form id="compose-form" class="nv-form">
+      <div class="form-grid-2">
+        <div class="field-group">
+          <label class="field-label" for="input-recipient" data-i18n="label_recipient">¿Para quién es?</label>
+          <input
+            id="input-recipient"
+            name="recipient"
+            class="nv-input"
+            type="text"
+            required
+            maxlength="48"
+            autocomplete="off"
+            autofocus
+            placeholder="Ej. Marta, Mamá, Los de siempre…"
+          />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="input-sender" data-i18n="label_sender">¿De parte de quién?</label>
+          <input
+            id="input-sender"
+            name="sender"
+            class="nv-input"
+            type="text"
+            required
+            maxlength="48"
+            autocomplete="name"
+            placeholder="Tu nombre"
+          />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label" data-i18n="label_presets">Inspiración en un toque (puedes editarlo libremente)</span>
+        <div class="chips-row" id="preset-chips">
+          <button type="button" class="preset-chip" data-preset="warm" data-i18n="preset_warm">🥂 Cariño real</button>
+          <button type="button" class="preset-chip" data-preset="humor" data-i18n="preset_humor">😂 Humor fino</button>
+          <button type="button" class="preset-chip" data-preset="family" data-i18n="preset_family">🫂 Familia</button>
+          <button type="button" class="preset-chip" data-preset="friends" data-i18n="preset_friends">🚀 Amigos</button>
+          <button type="button" class="preset-chip" data-preset="calm" data-i18n="preset_calm">🌙 Calma</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <label class="field-label" for="input-message" data-i18n="label_message">Tu dedicatoria</label>
+          <span class="char-counter"><span id="msg-char-count">0</span>/380</span>
+        </div>
+        <textarea
+          id="input-message"
+          name="message"
+          class="nv-textarea"
+          required
+          minlength="3"
+          maxlength="380"
+          placeholder="Escribe algo que merezca quedarse cuando cambie el año…"
+        ></textarea>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label" data-i18n="label_palette">Color de su constelación</span>
+        <div class="palette-row">
+          <label class="palette-option" style="--swatch: #f6cc72;">
+            <input type="radio" name="palette" value="gold" checked />
+            <span data-i18n="pal_gold">Oro Champán</span>
+          </label>
+          <label class="palette-option" style="--swatch: #faa2c0;">
+            <input type="radio" name="palette" value="rose" />
+            <span data-i18n="pal_rose">Rosa Aurora</span>
+          </label>
+          <label class="palette-option" style="--swatch: #84deff;">
+            <input type="radio" name="palette" value="cyan" />
+            <span data-i18n="pal_cyan">Azul Egeo</span>
+          </label>
+          <label class="palette-option" style="--swatch: #c6aaff;">
+            <input type="radio" name="palette" value="violet" />
+            <span data-i18n="pal_violet">Violeta Nébula</span>
+          </label>
+          <label class="palette-option" style="--swatch: #8eeec4;">
+            <input type="radio" name="palette" value="emerald" />
+            <span data-i18n="pal_emerald">Esmeralda</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label" data-i18n="label_delivery">Apertura de la cápsula</span>
+        <div class="mode-grid">
+          <label class="mode-card">
+            <input type="radio" name="unlock_mode" value="instant" checked />
+            <span data-i18n="mode_instant">🔓 Abrir al instante</span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="unlock_mode" value="midnight" />
+            <span data-i18n="mode_midnight">🕛 Sellada hasta las 00:00</span>
+          </label>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="input-is-public" name="is_public" checked />
+        <span data-i18n="label_public_sky">Encender también esta estrella en el cielo público compartido</span>
+      </label>
+
+      <p class="form-error" id="compose-error" role="alert"></p>
+
+      <button type="submit" class="btn-gold" id="compose-submit-btn">
+        <span aria-hidden="true">✦</span>
+        <span id="compose-submit-label" data-i18n="btn_create_star">Encender estrella y crear enlace</span>
+      </button>
+    </form>
+  </dialog>
+
+  <!-- MODAL 2: Share Newly Lit Star -->
+  <dialog id="share-dialog" class="nv-dialog" closedby="any" aria-labelledby="share-title">
+    <div class="dialog-header">
+      <h1 id="share-title" class="dialog-title" data-i18n="share_title">¡Tu estrella ya brilla en el cielo!</h1>
+      <button type="button" class="icon-close-btn" command="close" commandfor="share-dialog" data-close-dialog="share-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="dialog-lead" id="share-lead">
+      Envíale este enlace: en WhatsApp y Telegram aparecerá una tarjeta personalizada con su nombre y su constelación.
+    </p>
+
+    <div class="share-box">
+      <div class="share-url-row">
+        <input
+          id="share-url-input"
+          class="nv-input share-url-input"
+          type="text"
+          readonly
+          aria-label="Enlace de la dedicatoria"
+          value="https://2026.deft.work/"
+        />
+        <span class="copy-wrap">
+          <button
+            type="button"
+            class="copy-button"
+            id="copy-url-btn"
+            command="--copy"
+            commandfor="share-url-input"
+          >
+            <span class="icon-copy" aria-hidden="true">📋</span>
+            <span class="icon-check" aria-hidden="true">✓</span>
+            <span data-i18n="btn_copy">Copiar</span>
+          </button>
+          <span class="copy-tip" role="status"></span>
+        </span>
+      </div>
+
+      <div class="share-channels">
+        <a id="share-wa-link" class="btn-ghost btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">💬</span>
+          <span>WhatsApp</span>
+        </a>
+        <a id="share-tg-link" class="btn-ghost btn-telegram" href="#" target="_blank" rel="noopener noreferrer">
+          <span aria-hidden="true">✈️</span>
+          <span>Telegram</span>
+        </a>
+      </div>
+
+      <button type="button" class="btn-gold" id="share-native-btn" hidden>
+        <span aria-hidden="true">📲</span>
+        <span data-i18n="btn_native_share">Compartir con otra app…</span>
+      </button>
+
+      <div class="share-channels">
+        <button type="button" class="btn-ghost" id="share-story-btn">
+          <span aria-hidden="true">📸</span>
+          <span data-i18n="btn_download_story">Postal 9:16 (Stories)</span>
+        </button>
+        <button type="button" class="btn-ghost" id="share-preview-btn">
+          <span aria-hidden="true">✨</span>
+          <span data-i18n="btn_view_ceremony">Ver cómo se abre</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- MODAL 3: Burn Something from 2026 (100% Client-Side Private Ritual) -->
+  <dialog id="burn-dialog" class="nv-dialog" closedby="any" aria-labelledby="burn-title">
+    <div class="dialog-header">
+      <h1 id="burn-title" class="dialog-title" data-i18n="burn_title">La Hoguera Silenciosa de 2026</h1>
+      <button type="button" class="icon-close-btn" command="close" commandfor="burn-dialog" data-close-dialog="burn-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="dialog-lead" data-i18n="burn_lead">
+      Escribe una carga, una prisa o un mal rato que quieras dejar atrás en 2026. Es 100 % privado: nunca se envía al servidor y verás cómo cada letra se deshace en chispas hacia la noche.
+    </p>
+
+    <form id="burn-form" class="nv-form">
+      <div class="chips-row" id="burn-chips">
+        <button type="button" class="preset-chip" data-burn="Las prisas constantes" data-i18n="burn_c1">Las prisas constantes</button>
+        <button type="button" class="preset-chip" data-burn="La culpa por descansar" data-i18n="burn_c2">La culpa por descansar</button>
+        <button type="button" class="preset-chip" data-burn="El ruido que no sumaba" data-i18n="burn_c3">El ruido que no sumaba</button>
+        <button type="button" class="preset-chip" data-burn="Lo que no dependía de mí" data-i18n="burn_c4">Lo que no dependía de mí</button>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="burn-input" data-i18n="burn_label">¿Qué se queda en 2026?</label>
+        <input
+          id="burn-input"
+          class="nv-input"
+          type="text"
+          required
+          maxlength="84"
+          autocomplete="off"
+          autofocus
+          placeholder="Ej. El agotamiento de querer llegar a todo…"
+        />
+      </div>
+
+      <button type="submit" class="btn-gold">
+        <span aria-hidden="true">🔥</span>
+        <span data-i18n="burn_submit">Convertir en ceniza y chispas</span>
+      </button>
+    </form>
+  </dialog>
+
+  <script id="boot-data" type="application/json">{{ boot_json | safe }}</script>
+  <script src="/static/audio.js" defer></script>
+  <script src="/static/sky.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
