@@ -16,6 +16,7 @@ DB_PATH = DATA_DIR / "nochevieja2026.db"
 MADRID_TZ = ZoneInfo("Europe/Madrid")
 
 VALID_PALETTES = ("gold", "rose", "cyan", "violet", "emerald")
+VALID_REACTIONS = ("spark", "cheer", "hug")
 
 VALID_CLIENT_EVENTS = (
     "star_unveil",
@@ -26,6 +27,7 @@ VALID_CLIENT_EVENTS = (
     "bonfire_burn",
     "bells_play",
     "ambient_mode",
+    "sky_search",
 )
 
 ALL_EVENT_TYPES = (
@@ -34,6 +36,8 @@ ALL_EVENT_TYPES = (
     "star_unveil",
     "star_create",
     "spark_sent",
+    "cheer_sent",
+    "hug_sent",
     "og_preview",
     "share_wa",
     "share_tg",
@@ -42,6 +46,7 @@ ALL_EVENT_TYPES = (
     "bonfire_burn",
     "bells_play",
     "ambient_mode",
+    "sky_search",
 )
 
 AUGURIES_ES = [
@@ -157,6 +162,8 @@ def init_db() -> None:
                 sky_x REAL NOT NULL DEFAULT 0.5,
                 sky_y REAL NOT NULL DEFAULT 0.35,
                 sparks INTEGER NOT NULL DEFAULT 1,
+                cheers INTEGER NOT NULL DEFAULT 0,
+                hugs INTEGER NOT NULL DEFAULT 0,
                 views INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL,
                 parent_slug TEXT DEFAULT NULL,
@@ -171,8 +178,11 @@ def init_db() -> None:
             conn.execute("ALTER TABLE stars ADD COLUMN parent_slug TEXT DEFAULT NULL;")
         if "is_seed" not in existing_cols:
             conn.execute("ALTER TABLE stars ADD COLUMN is_seed INTEGER NOT NULL DEFAULT 0;")
+        if "cheers" not in existing_cols:
+            conn.execute("ALTER TABLE stars ADD COLUMN cheers INTEGER NOT NULL DEFAULT 0;")
+        if "hugs" not in existing_cols:
+            conn.execute("ALTER TABLE stars ADD COLUMN hugs INTEGER NOT NULL DEFAULT 0;")
 
-        # Ensure starter stars (s2601..s2612) are tagged as seed stars
         conn.execute(
             "UPDATE stars SET is_seed = 1 WHERE id <= 12 AND slug GLOB 's26[0-9][0-9]*';"
         )
@@ -226,9 +236,9 @@ def init_db() -> None:
                     """
                     INSERT INTO stars (
                         slug, recipient, sender, message, palette, augury_idx, lang,
-                        unlock_midnight, is_public, sky_x, sky_y, sparks, views, created_at,
-                        parent_slug, is_seed
-                    ) VALUES (?, ?, ?, ?, ?, ?, 'es', 0, 1, ?, ?, ?, 0, ?, NULL, 1);
+                        unlock_midnight, is_public, sky_x, sky_y, sparks, cheers, hugs,
+                        views, created_at, parent_slug, is_seed
+                    ) VALUES (?, ?, ?, ?, ?, ?, 'es', 0, 1, ?, ?, ?, 0, 0, 0, ?, NULL, 1);
                     """,
                     (slug, rec, snd, msg, pal, aug_idx, sx, sy, spk, now + idx * 180),
                 )
@@ -293,7 +303,6 @@ def record_bot_preview(target_slug: str, platform: str, ua_short: str) -> None:
             """,
             (clean_platform,),
         )
-        # Keep recent log bounded to 5000 entries
         conn.execute(
             """
             DELETE FROM og_bot_hits
@@ -319,6 +328,8 @@ def _serialize_star(row: sqlite3.Row, include_private_fields: bool = True) -> di
     augury_text = pool[row["augury_idx"] % len(pool)]
     keys = row.keys()
     parent_slug = row["parent_slug"] if "parent_slug" in keys else None
+    cheers = int(row["cheers"]) if "cheers" in keys else 0
+    hugs = int(row["hugs"]) if "hugs" in keys else 0
     data: dict[str, Any] = {
         "number": int(row["id"]),
         "slug": row["slug"],
@@ -330,6 +341,8 @@ def _serialize_star(row: sqlite3.Row, include_private_fields: bool = True) -> di
         "sky_x": float(row["sky_x"]),
         "sky_y": float(row["sky_y"]),
         "sparks": int(row["sparks"]),
+        "cheers": cheers,
+        "hugs": hugs,
         "created_at": int(row["created_at"]),
     }
     if parent_slug:
@@ -391,9 +404,9 @@ def create_star(
             """
             INSERT INTO stars (
                 slug, recipient, sender, message, palette, augury_idx, lang,
-                unlock_midnight, is_public, sky_x, sky_y, sparks, views, created_at,
-                parent_slug, is_seed
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, ?, ?, 0);
+                unlock_midnight, is_public, sky_x, sky_y, sparks, cheers, hugs,
+                views, created_at, parent_slug, is_seed
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 0, 0, ?, ?, 0);
             """,
             (
                 slug,
@@ -439,35 +452,158 @@ def get_star_by_slug(slug: str, increment_view: bool = False) -> dict[str, Any] 
     return _serialize_star(row, include_private_fields=True)
 
 
-def spark_star(slug: str) -> int | None:
+def react_star(slug: str, kind: str = "spark") -> dict[str, int] | None:
     clean = slug.strip().lower()[:16]
+    if not clean:
+        return None
+    col_map = {
+        "spark": "sparks",
+        "cheer": "cheers",
+        "hug": "hugs",
+    }
+    col = col_map.get(kind, "sparks")
     with _connect() as conn:
-        conn.execute("UPDATE stars SET sparks = sparks + 1 WHERE slug = ?;", (clean,))
+        cur = conn.execute(f"UPDATE stars SET {col} = {col} + 1 WHERE slug = ?;", (clean,))
+        if cur.rowcount == 0:
+            return None
         conn.commit()
-        row = conn.execute("SELECT sparks FROM stars WHERE slug = ?;", (clean,)).fetchone()
-    return int(row["sparks"]) if row else None
+        row = conn.execute(
+            "SELECT sparks, cheers, hugs FROM stars WHERE slug = ?;", (clean,)
+        ).fetchone()
+    if not row:
+        return None
+    return {
+        "sparks": int(row["sparks"]),
+        "cheers": int(row["cheers"]),
+        "hugs": int(row["hugs"]),
+    }
 
 
-def get_sky_snapshot(limit: int = 72) -> dict[str, Any]:
-    safe_limit = max(12, min(120, int(limit)))
+def spark_star(slug: str) -> int | None:
+    counts = react_star(slug, "spark")
+    return counts["sparks"] if counts else None
+
+
+def get_sky_snapshot(limit: int = 160) -> dict[str, Any]:
+    safe_limit = max(12, min(240, int(limit)))
+    recent_quota = min(safe_limit, max(72, int(safe_limit * 0.7)))
+
     with _connect() as conn:
         stats_row = conn.execute(
-            "SELECT COUNT(*) AS total_stars, COALESCE(SUM(sparks), 0) AS total_sparks FROM stars;"
+            """
+            SELECT
+                COUNT(*) AS total_stars,
+                COALESCE(SUM(sparks), 0) AS total_sparks,
+                COALESCE(SUM(cheers), 0) AS total_cheers,
+                COALESCE(SUM(hugs), 0) AS total_hugs
+            FROM stars;
+            """
         ).fetchone()
-        rows = conn.execute(
+        recent_rows = conn.execute(
             "SELECT * FROM stars WHERE is_public = 1 ORDER BY id DESC LIMIT ?;",
-            (safe_limit,),
+            (recent_quota,),
         ).fetchall()
+
+        combined_rows = list(recent_rows)
+        remaining = safe_limit - len(recent_rows)
+        if remaining > 0 and recent_rows:
+            min_recent_id = min(int(r["id"]) for r in recent_rows)
+            top_older_rows = conn.execute(
+                """
+                SELECT * FROM stars
+                WHERE is_public = 1 AND id < ?
+                ORDER BY (sparks + cheers + hugs) DESC, views DESC, id DESC
+                LIMIT ?;
+                """,
+                (min_recent_id, remaining),
+            ).fetchall()
+            combined_rows.extend(top_older_rows)
+
+        # Also ensure any public parent_slug referenced by visible stars is included so threads draw cleanly
+        visible_slugs = {r["slug"] for r in combined_rows}
+        missing_parents = [
+            r["parent_slug"]
+            for r in combined_rows
+            if r["parent_slug"] and r["parent_slug"] not in visible_slugs
+        ]
+        if missing_parents:
+            placeholders = ",".join("?" for _ in missing_parents[:24])
+            parent_rows = conn.execute(
+                f"SELECT * FROM stars WHERE is_public = 1 AND slug IN ({placeholders});",
+                tuple(missing_parents[:24]),
+            ).fetchall()
+            for pr in parent_rows:
+                if pr["slug"] not in visible_slugs:
+                    combined_rows.append(pr)
+                    visible_slugs.add(pr["slug"])
+
     return {
         "total_stars": int(stats_row["total_stars"]) if stats_row else 0,
         "total_sparks": int(stats_row["total_sparks"]) if stats_row else 0,
-        "stars": [_serialize_star(r, include_private_fields=False) for r in rows],
+        "total_cheers": int(stats_row["total_cheers"]) if stats_row else 0,
+        "total_hugs": int(stats_row["total_hugs"]) if stats_row else 0,
+        "stars": [_serialize_star(r, include_private_fields=False) for r in combined_rows],
     }
+
+
+def search_public_stars(query: str = "", limit: int = 48) -> list[dict[str, Any]]:
+    safe_limit = max(6, min(100, int(limit)))
+    raw = (query or "").strip()
+    with _connect() as conn:
+        if not raw:
+            rows = conn.execute(
+                "SELECT * FROM stars WHERE is_public = 1 ORDER BY is_seed ASC, id DESC LIMIT ?;",
+                (safe_limit,),
+            ).fetchall()
+        else:
+            num_candidate: int | None = None
+            stripped_num = raw.lstrip("#").lstrip("0")
+            if raw.lstrip("#").isdigit():
+                num_candidate = int(stripped_num) if stripped_num else 0
+            escaped = raw.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like_pat = f"%{escaped}%"
+            if num_candidate is not None:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM stars
+                    WHERE is_public = 1
+                      AND (
+                        id = ?
+                        OR LOWER(recipient) LIKE ? ESCAPE '\\'
+                        OR LOWER(sender) LIKE ? ESCAPE '\\'
+                        OR LOWER(slug) LIKE ? ESCAPE '\\'
+                      )
+                    ORDER BY (CASE WHEN id = ? THEN 0 ELSE 1 END), is_seed ASC, id DESC
+                    LIMIT ?;
+                    """,
+                    (num_candidate, like_pat, like_pat, like_pat, num_candidate, safe_limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT * FROM stars
+                    WHERE is_public = 1
+                      AND (
+                        LOWER(recipient) LIKE ? ESCAPE '\\'
+                        OR LOWER(sender) LIKE ? ESCAPE '\\'
+                        OR LOWER(slug) LIKE ? ESCAPE '\\'
+                      )
+                    ORDER BY is_seed ASC, id DESC
+                    LIMIT ?;
+                    """,
+                    (like_pat, like_pat, like_pat, safe_limit),
+                ).fetchall()
+    return [_serialize_star(r, include_private_fields=False) for r in rows]
 
 
 def admin_update_star(
     slug: str,
     is_public: bool | None = None,
+    recipient: str | None = None,
+    sender: str | None = None,
+    message: str | None = None,
+    palette: str | None = None,
+    unlock_midnight: bool | None = None,
 ) -> dict[str, Any] | None:
     clean = slug.strip().lower()[:16]
     if not clean:
@@ -476,10 +612,40 @@ def admin_update_star(
         row = conn.execute("SELECT * FROM stars WHERE slug = ?;", (clean,)).fetchone()
         if not row:
             return None
+
+        updates: list[str] = []
+        params: list[Any] = []
+
         if is_public is not None:
+            updates.append("is_public = ?")
+            params.append(1 if is_public else 0)
+        if recipient is not None:
+            clean_rec = " ".join(recipient.strip().split())[:48]
+            if clean_rec:
+                updates.append("recipient = ?")
+                params.append(clean_rec)
+        if sender is not None:
+            clean_snd = " ".join(sender.strip().split())[:48]
+            if clean_snd:
+                updates.append("sender = ?")
+                params.append(clean_snd)
+        if message is not None:
+            clean_msg = message.strip()[:380]
+            if len(clean_msg) >= 3:
+                updates.append("message = ?")
+                params.append(clean_msg)
+        if palette is not None and palette in VALID_PALETTES:
+            updates.append("palette = ?")
+            params.append(palette)
+        if unlock_midnight is not None:
+            updates.append("unlock_midnight = ?")
+            params.append(1 if unlock_midnight else 0)
+
+        if updates:
+            params.append(clean)
             conn.execute(
-                "UPDATE stars SET is_public = ? WHERE slug = ?;",
-                (1 if is_public else 0, clean),
+                f"UPDATE stars SET {', '.join(updates)} WHERE slug = ?;",
+                tuple(params),
             )
             conn.commit()
             row = conn.execute("SELECT * FROM stars WHERE slug = ?;", (clean,)).fetchone()
@@ -531,7 +697,6 @@ def get_admin_overview() -> dict[str, Any]:
             "SELECT dim_type, dim_key, count FROM dimension_counts ORDER BY count DESC;"
         ).fetchall()
 
-    # Build star dictionary & viral genealogy graph
     by_slug: dict[str, dict[str, Any]] = {}
     children_map: dict[str, list[str]] = {}
     palette_counts: dict[str, int] = {p: 0 for p in VALID_PALETTES}
@@ -539,6 +704,7 @@ def get_admin_overview() -> dict[str, Any]:
 
     for r in star_rows:
         slug = r["slug"]
+        keys = r.keys()
         is_seed = bool(r["is_seed"]) or (int(r["id"]) <= 12 and slug.startswith("s26"))
         parent = r["parent_slug"]
         pal = r["palette"] if r["palette"] in palette_counts else "gold"
@@ -546,6 +712,10 @@ def get_admin_overview() -> dict[str, Any]:
         if not is_seed:
             hb = _hour_bucket(int(r["created_at"]))
             organic_created_by_hour[hb] = organic_created_by_hour.get(hb, 0) + 1
+
+        sparks = int(r["sparks"])
+        cheers = int(r["cheers"]) if "cheers" in keys else 0
+        hugs = int(r["hugs"]) if "hugs" in keys else 0
 
         item = {
             "number": int(r["id"]),
@@ -559,14 +729,15 @@ def get_admin_overview() -> dict[str, Any]:
             "is_seed": is_seed,
             "unlock_midnight": bool(r["unlock_midnight"]),
             "views": int(r["views"]),
-            "sparks": int(r["sparks"]),
+            "sparks": sparks,
+            "cheers": cheers,
+            "hugs": hugs,
             "parent_slug": parent,
             "created_at": int(r["created_at"]),
             "created_label": _format_madrid_ts(int(r["created_at"])),
         }
         by_slug[slug] = item
 
-    # Validate parent pointers against existing stars
     for slug, item in by_slug.items():
         p = item["parent_slug"]
         if p and p in by_slug and p != slug:
@@ -608,7 +779,6 @@ def get_admin_overview() -> dict[str, Any]:
         else:
             item["parent_label"] = None
 
-    # Build viral chains (trees with at least 1 child)
     def build_tree_node(slug: str, depth: int = 0, seen: set[str] | None = None) -> dict[str, Any]:
         visited = seen or {slug}
         st = by_slug[slug]
@@ -624,6 +794,8 @@ def get_admin_overview() -> dict[str, Any]:
             "recipient": st["recipient"],
             "views": st["views"],
             "sparks": st["sparks"],
+            "cheers": st["cheers"],
+            "hugs": st["hugs"],
             "is_seed": st["is_seed"],
             "generation": st["generation"],
             "descendants_count": st["descendants_count"],
@@ -636,7 +808,6 @@ def get_admin_overview() -> dict[str, Any]:
         if st["parent_slug"] is None and st["children_count"] > 0
     ]
 
-    # Aggregate event totals
     event_totals: dict[str, int] = {ev: 0 for ev in ALL_EVENT_TYPES}
     hourly_map: dict[str, dict[str, int]] = {}
     for hr in hourly_rows:
@@ -646,7 +817,6 @@ def get_admin_overview() -> dict[str, Any]:
         event_totals[ev] = event_totals.get(ev, 0) + cnt
         hourly_map.setdefault(hb, {})[ev] = cnt
 
-    # Backfill organic star_create from actual star timestamps if higher than recorded counter
     for hb, created_cnt in organic_created_by_hour.items():
         recorded = hourly_map.setdefault(hb, {}).get("star_create", 0)
         if created_cnt > recorded:
@@ -654,7 +824,6 @@ def get_admin_overview() -> dict[str, Any]:
             hourly_map[hb]["star_create"] = created_cnt
             event_totals["star_create"] = event_totals.get("star_create", 0) + diff
 
-    # Build continuous 18-hour window ending at current Madrid hour (plus any active buckets)
     current_hour_dt = now_dt.replace(minute=0, second=0, microsecond=0)
     window_buckets = [
         (current_hour_dt - timedelta(hours=offset)).strftime("%Y-%m-%d %H:00")
@@ -665,13 +834,18 @@ def get_admin_overview() -> dict[str, Any]:
     timeline = []
     for hb in all_buckets:
         ev_map = hourly_map.get(hb, {})
-        short_label = hb[11:16]  # HH:00
+        short_label = hb[11:16]
         day_label = hb[8:10] + "/" + hb[5:7]
         shares = ev_map.get("share_wa", 0) + ev_map.get("share_tg", 0) + ev_map.get("share_copy", 0)
         rituals = (
             ev_map.get("bonfire_burn", 0)
             + ev_map.get("bells_play", 0)
             + ev_map.get("story_download", 0)
+        )
+        reactions = (
+            ev_map.get("spark_sent", 0)
+            + ev_map.get("cheer_sent", 0)
+            + ev_map.get("hug_sent", 0)
         )
         timeline.append(
             {
@@ -683,7 +857,7 @@ def get_admin_overview() -> dict[str, Any]:
                 "star_unveil": ev_map.get("star_unveil", 0),
                 "star_create": ev_map.get("star_create", 0),
                 "og_preview": ev_map.get("og_preview", 0),
-                "spark_sent": ev_map.get("spark_sent", 0),
+                "spark_sent": reactions,
                 "shares": shares,
                 "rituals": rituals,
             }
@@ -700,9 +874,10 @@ def get_admin_overview() -> dict[str, Any]:
     effective_star_views = max(total_views_db, event_totals.get("star_view", 0))
 
     total_sparks = sum(s["sparks"] for s in stars_list)
+    total_cheers = sum(s["cheers"] for s in stars_list)
+    total_hugs = sum(s["hugs"] for s in stars_list)
     organic_sparks = sum(s["sparks"] for s in organic_list)
 
-    # K-factor: average child stars spawned per organic star (or per active root)
     k_factor = round(spawned_stars / len(organic_list), 2) if organic_list else 0.0
     total_shares = (
         event_totals.get("share_wa", 0)
@@ -710,7 +885,6 @@ def get_admin_overview() -> dict[str, Any]:
         + event_totals.get("share_copy", 0)
     )
 
-    # Dimensions grouping
     dimensions: dict[str, list[dict[str, Any]]] = {
         "device": [],
         "lang": [],
@@ -766,6 +940,9 @@ def get_admin_overview() -> dict[str, Any]:
             "home_views": event_totals.get("home_view", 0),
             "unveils": event_totals.get("star_unveil", 0),
             "total_sparks": total_sparks,
+            "total_cheers": total_cheers,
+            "total_hugs": total_hugs,
+            "total_reactions": total_sparks + total_cheers + total_hugs,
             "organic_sparks": organic_sparks,
             "og_previews": max(total_bot_hits, event_totals.get("og_preview", 0)),
             "spawned_stars": spawned_stars,
@@ -779,6 +956,7 @@ def get_admin_overview() -> dict[str, Any]:
             "bonfires": event_totals.get("bonfire_burn", 0),
             "bells_played": event_totals.get("bells_play", 0),
             "ambient_activations": event_totals.get("ambient_mode", 0),
+            "sky_searches": event_totals.get("sky_search", 0),
         },
         "timeline": timeline,
         "bot_radar": {

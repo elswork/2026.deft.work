@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import functools
 import hashlib
 import hmac
+import io
 import json
 import os
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -14,12 +16,14 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Request, Res
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field
 
 from .db import (
     AUGURIES_EN,
     AUGURIES_ES,
     VALID_CLIENT_EVENTS,
+    VALID_REACTIONS,
     admin_delete_star,
     admin_update_star,
     create_star,
@@ -27,8 +31,10 @@ from .db import (
     get_sky_snapshot,
     get_star_by_slug,
     init_db,
+    react_star,
     record_bot_preview,
     record_event,
+    search_public_stars,
     spark_star,
 )
 from .og_card import render_og_card
@@ -61,10 +67,67 @@ class SlidingRateLimiter:
         return True
 
 
-create_limiter = SlidingRateLimiter(max_hits=30, window_seconds=600)
-spark_limiter = SlidingRateLimiter(max_hits=80, window_seconds=60)
-event_limiter = SlidingRateLimiter(max_hits=180, window_seconds=60)
+# Generous per-IP limits so shared dinner Wi-Fi / mobile CGNAT never hits false 429s at 22:00
+create_limiter = SlidingRateLimiter(max_hits=60, window_seconds=600)
+spark_limiter = SlidingRateLimiter(max_hits=180, window_seconds=60)
+event_limiter = SlidingRateLimiter(max_hits=240, window_seconds=60)
 login_limiter = SlidingRateLimiter(max_hits=8, window_seconds=300)
+
+# In-memory LRU cache for 1200x630 OpenGraph PNG cards (absorbs WhatsApp/Telegram bursts in <0.1ms)
+_OG_STAR_CACHE_MAX = 512
+_OG_STAR_TTL_SEC = 900.0
+_og_star_cache: OrderedDict[str, tuple[float, bytes]] = OrderedDict()
+_og_home_cache: tuple[float, bytes] | None = None
+
+
+def _invalidate_og_cache(slug: str | None = None) -> None:
+    global _og_home_cache
+    _og_home_cache = None
+    if slug:
+        _og_star_cache.pop(slug.strip().lower(), None)
+    else:
+        _og_star_cache.clear()
+
+
+def _get_cached_home_og() -> bytes:
+    global _og_home_cache
+    now = time.monotonic()
+    if _og_home_cache and now < _og_home_cache[0]:
+        return _og_home_cache[1]
+    sky = get_sky_snapshot(limit=16)
+    png = render_og_card(star=None, total_stars=sky["total_stars"])
+    _og_home_cache = (now + 30.0, png)
+    return png
+
+
+def _get_cached_star_og(slug: str) -> bytes:
+    clean = slug.strip().lower()[:16]
+    now = time.monotonic()
+    cached = _og_star_cache.get(clean)
+    if cached and now < cached[0]:
+        _og_star_cache.move_to_end(clean)
+        return cached[1]
+    star = get_star_by_slug(clean, increment_view=False)
+    sky = get_sky_snapshot(limit=16)
+    png = render_og_card(star=star, total_stars=sky["total_stars"])
+    if star is not None:
+        _og_star_cache[clean] = (now + _OG_STAR_TTL_SEC, png)
+        _og_star_cache.move_to_end(clean)
+        while len(_og_star_cache) > _OG_STAR_CACHE_MAX:
+            _og_star_cache.popitem(last=False)
+    return png
+
+
+@functools.lru_cache(maxsize=1)
+def _render_favicon_png() -> bytes:
+    img = Image.new("RGBA", (32, 32), (7, 10, 24, 255))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([1, 1, 30, 30], radius=7, fill=(12, 18, 41, 255), outline=(246, 204, 114, 150), width=1)
+    pts = [(16, 4), (19, 13), (28, 16), (19, 19), (16, 28), (13, 19), (4, 16), (13, 13)]
+    d.polygon(pts, fill=(246, 204, 114, 255))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def _client_ip(request: Request) -> str:
@@ -215,6 +278,10 @@ class CreateStarPayload(BaseModel):
     parent_slug: str | None = Field(default=None, max_length=16)
 
 
+class ReactStarPayload(BaseModel):
+    kind: str = Field(default="spark", max_length=12)
+
+
 class ClientEventPayload(BaseModel):
     event: str = Field(..., min_length=2, max_length=32)
     slug: str | None = Field(default=None, max_length=16)
@@ -226,10 +293,15 @@ class AdminLoginPayload(BaseModel):
 
 class AdminStarPatchPayload(BaseModel):
     is_public: bool | None = None
+    recipient: str | None = Field(default=None, max_length=48)
+    sender: str | None = Field(default=None, max_length=48)
+    message: str | None = Field(default=None, max_length=380)
+    palette: str | None = Field(default=None, max_length=16)
+    unlock_midnight: bool | None = None
 
 
 def _render_page(request: Request, star: dict[str, Any] | None = None) -> HTMLResponse:
-    sky = get_sky_snapshot(limit=72)
+    sky = get_sky_snapshot(limit=160)
     if star:
         lang = star.get("lang", "es")
         rec = star["recipient"]
@@ -276,6 +348,16 @@ def _render_page(request: Request, star: dict[str, Any] | None = None) -> HTMLRe
     )
 
 
+@app.get("/favicon.ico")
+@app.get("/favicon.png")
+def favicon() -> Response:
+    return Response(
+        content=_render_favicon_png(),
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=86400"},
+    )
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
     bot = _classify_bot(request.headers.get("user-agent", ""))
@@ -303,8 +385,7 @@ def og_home(request: Request) -> Response:
     bot = _classify_bot(request.headers.get("user-agent", ""))
     if bot and bot[0] == "social":
         record_bot_preview("home", bot[1], bot[2])
-    sky = get_sky_snapshot(limit=12)
-    png = render_og_card(star=None, total_stars=sky["total_stars"])
+    png = _get_cached_home_og()
     return Response(
         content=png,
         media_type="image/png",
@@ -317,9 +398,7 @@ def og_star(slug: str, request: Request) -> Response:
     bot = _classify_bot(request.headers.get("user-agent", ""))
     if bot and bot[0] == "social":
         record_bot_preview(slug, bot[1], bot[2])
-    star = get_star_by_slug(slug, increment_view=False)
-    sky = get_sky_snapshot(limit=12)
-    png = render_og_card(star=star, total_stars=sky["total_stars"])
+    png = _get_cached_star_og(slug)
     return Response(
         content=png,
         media_type="image/png",
@@ -329,7 +408,14 @@ def og_star(slug: str, request: Request) -> Response:
 
 @app.get("/api/sky")
 def api_sky() -> dict[str, Any]:
-    return get_sky_snapshot(limit=72)
+    return get_sky_snapshot(limit=160)
+
+
+@app.get("/api/stars/search")
+def api_search_stars(q: str = Query(default="", max_length=64)) -> dict[str, Any]:
+    if q.strip():
+        record_event("sky_search")
+    return {"stars": search_public_stars(query=q, limit=48)}
 
 
 @app.post("/api/stars")
@@ -356,6 +442,7 @@ def api_create_star(payload: CreateStarPayload, request: Request) -> dict[str, A
         is_public=payload.is_public,
         parent_slug=payload.parent_slug,
     )
+    _invalidate_og_cache(None)
     share_url = f"{PUBLIC_HTTPS_BASE}/d/{star['slug']}"
     og_url = f"{PUBLIC_HTTPS_BASE}/og/{star['slug']}.png"
     return {
@@ -375,6 +462,25 @@ def api_spark_star(slug: str, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Estrella no encontrada.")
     record_event("spark_sent")
     return {"slug": slug, "sparks": sparks}
+
+
+@app.post("/api/stars/{slug}/react")
+def api_react_star(
+    slug: str,
+    payload: ReactStarPayload,
+    request: Request,
+) -> dict[str, Any]:
+    ip = _client_ip(request)
+    if not spark_limiter.allow(ip):
+        raise HTTPException(status_code=429, detail="Demasiadas reacciones seguidas.")
+    kind = payload.kind.strip().lower()
+    if kind not in VALID_REACTIONS:
+        raise HTTPException(status_code=422, detail="Reacción no válida.")
+    counts = react_star(slug, kind=kind)
+    if counts is None:
+        raise HTTPException(status_code=404, detail="Estrella no encontrada.")
+    record_event(f"{kind}_sent")
+    return {"slug": slug, "kind": kind, **counts}
 
 
 @app.post("/api/event")
@@ -464,9 +570,24 @@ def api_admin_patch_star(
     slug: str,
     payload: AdminStarPatchPayload,
 ) -> dict[str, Any]:
-    updated = admin_update_star(slug=slug, is_public=payload.is_public)
+    if payload.message is not None and len(payload.message.strip()) < 3:
+        raise HTTPException(status_code=422, detail="El mensaje debe tener al menos 3 caracteres.")
+    if payload.recipient is not None and not payload.recipient.strip():
+        raise HTTPException(status_code=422, detail="El destinatario no puede quedar vacío.")
+    if payload.sender is not None and not payload.sender.strip():
+        raise HTTPException(status_code=422, detail="El remitente no puede quedar vacío.")
+    updated = admin_update_star(
+        slug=slug,
+        is_public=payload.is_public,
+        recipient=payload.recipient,
+        sender=payload.sender,
+        message=payload.message,
+        palette=payload.palette,
+        unlock_midnight=payload.unlock_midnight,
+    )
     if not updated:
         raise HTTPException(status_code=404, detail="Estrella no encontrada.")
+    _invalidate_og_cache(slug)
     return {"status": "ok", "star": updated}
 
 
@@ -474,6 +595,7 @@ def api_admin_patch_star(
 def api_admin_delete_star(slug: str) -> dict[str, str]:
     if not admin_delete_star(slug):
         raise HTTPException(status_code=404, detail="Estrella no encontrada.")
+    _invalidate_og_cache(slug)
     return {"status": "ok", "deleted": slug}
 
 

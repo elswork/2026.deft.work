@@ -41,11 +41,20 @@
           <span class="brand-star" aria-hidden="true">✦</span>
           <span data-i18n="brand_name">Nochevieja 2026</span>
         </a>
-        <div class="chrome-pill" title="Estrellas encendidas en el cielo compartido">
+        <button
+          type="button"
+          class="chrome-pill stars-explore-pill"
+          id="explore-stars-btn"
+          command="show-modal"
+          commandfor="explore-dialog"
+          data-open-dialog="explore-dialog"
+          title="Buscar estrellas por nombre o número"
+        >
           <span class="live-dot" aria-hidden="true"></span>
           <strong id="live-stars-count">{{ total_stars }}</strong>
           <span class="brand-count-label" data-i18n="stars_lit_label">estrellas encendidas</span>
-        </div>
+          <span class="explore-magnifier" aria-hidden="true">🔍</span>
+        </button>
       </div>
 
       <div class="utility-cluster">
@@ -68,7 +77,7 @@
     </header>
 
     <!-- Active 12 Campanadas Banner -->
-    <div class="bells-banner" id="bells-banner" hidden>
+    <div class="bells-banner" id="bells-banner" role="status" aria-live="polite" hidden>
       <span id="bells-status-text">🔔 Preparando el carillón…</span>
       <button type="button" class="bells-stop-btn" id="bells-stop-btn" data-i18n="stop_btn">Detener</button>
     </div>
@@ -79,10 +88,10 @@
       <section class="home-hero" id="home-hero">
         <div class="eyebrow-tag">
           <span aria-hidden="true">✦</span>
-          <span data-i18n="hero_eyebrow">El cielo compartido · 31 de diciembre</span>
+          <span id="hero-eyebrow-text" data-i18n="hero_eyebrow">El cielo compartido · 31 de diciembre</span>
         </div>
-        <h1 class="hero-title" data-i18n="hero_title">Enciende una estrella para quien iluminó tu 2026</h1>
-        <p class="hero-sub" data-i18n="hero_sub">
+        <h1 class="hero-title" id="hero-title-text" data-i18n="hero_title">Enciende una estrella para quien iluminó tu 2026</h1>
+        <p class="hero-sub" id="hero-sub-text" data-i18n="hero_sub">
           Toca el cielo para lanzar pólvora silenciosa, pulsa cualquier estrella encendida para leer su deseo o dedica una cápsula personal con augurio para 2027.
         </p>
       </section>
@@ -108,11 +117,23 @@
       <article class="dedication-card" id="dedication-card" hidden>
         <div class="card-meta-row">
           <span class="star-number-badge" id="card-star-badge">✦ ESTRELLA #0001 · CIELO DE 2026</span>
-          <button type="button" class="spark-pill-btn" id="card-spark-btn">
-            <span aria-hidden="true">✦</span>
-            <span data-i18n="send_spark">Enviar destello</span>
-            (<span id="card-spark-count">1</span>)
-          </button>
+          <div class="reactions-bar" role="group" aria-label="Reacciones">
+            <button type="button" class="spark-pill-btn reaction-btn" id="card-spark-btn" data-react="spark">
+              <span aria-hidden="true">✦</span>
+              <span data-i18n="react_spark">Destello</span>
+              <strong id="card-spark-count">1</strong>
+            </button>
+            <button type="button" class="spark-pill-btn reaction-btn reaction-cheer" id="card-cheer-btn" data-react="cheer">
+              <span aria-hidden="true">🥂</span>
+              <span data-i18n="react_cheer">Brindar</span>
+              <strong id="card-cheer-count">0</strong>
+            </button>
+            <button type="button" class="spark-pill-btn reaction-btn reaction-hug" id="card-hug-btn" data-react="hug">
+              <span aria-hidden="true">❤️</span>
+              <span data-i18n="react_hug">Abrazo</span>
+              <strong id="card-hug-count">0</strong>
+            </button>
+          </div>
         </div>
 
         <h1 class="dedication-recipient" id="card-recipient">Para ti</h1>
@@ -130,11 +151,15 @@
         </div>
 
         <div class="card-actions">
-          <button type="button" class="btn-gold" command="show-modal" commandfor="compose-dialog" data-open-dialog="compose-dialog">
+          <button type="button" class="btn-gold" id="card-reply-sender-btn">
             <span aria-hidden="true">✨</span>
-            <span data-i18n="cta_dedicate_another">Dedicar una estrella a otra persona</span>
+            <span id="card-reply-sender-label">Responder con una estrella</span>
           </button>
           <div class="card-sub-actions">
+            <button type="button" class="btn-ghost" id="card-dedicate-other-btn">
+              <span aria-hidden="true">✦</span>
+              <span data-i18n="cta_dedicate_other_short">Dedicar a otra persona</span>
+            </button>
             <button type="button" class="btn-ghost" id="card-story-btn">
               <span aria-hidden="true">📸</span>
               <span data-i18n="btn_story_card">Guardar postal Stories</span>
@@ -161,10 +186,21 @@
       <p class="star-peek-msg" id="peek-msg"></p>
       <div class="star-peek-foot">
         <span id="peek-sender">— De Eloy · #0012</span>
-        <button type="button" class="spark-pill-btn" id="peek-spark-btn">
-          <span aria-hidden="true">✦</span>
-          <span id="peek-spark-count">1</span>
-        </button>
+        <div class="peek-actions-row">
+          <button type="button" class="spark-pill-btn peek-react-btn" id="peek-spark-btn" title="Enviar destello">
+            <span aria-hidden="true">✦</span>
+            <span id="peek-spark-count">1</span>
+          </button>
+          <button type="button" class="spark-pill-btn peek-react-btn reaction-cheer" id="peek-cheer-btn" title="Brindar">
+            <span aria-hidden="true">🥂</span>
+            <span id="peek-cheer-count">0</span>
+          </button>
+          <button type="button" class="spark-pill-btn peek-react-btn reaction-hug" id="peek-hug-btn" title="Enviar abrazo">
+            <span aria-hidden="true">❤️</span>
+            <span id="peek-hug-count">0</span>
+          </button>
+          <a href="/" class="spark-pill-btn peek-open-link" id="peek-open-link" data-i18n="peek_open">Abrir →</a>
+        </div>
       </div>
     </aside>
 
@@ -180,7 +216,7 @@
       </div>
 
       <nav class="hud-dock" aria-label="Rituales de Nochevieja">
-        <button type="button" class="btn-gold" id="dock-compose-btn" command="show-modal" commandfor="compose-dialog" data-open-dialog="compose-dialog">
+        <button type="button" class="btn-gold" id="dock-compose-btn">
           <span aria-hidden="true">✦</span>
           <span data-i18n="dock_dedicate">Dedicar una estrella</span>
         </button>
@@ -214,6 +250,8 @@
       Crea un enlace único con su propia constelación, tu mensaje y un augurio de buena suerte para 2027. Listo para enviar por WhatsApp o Telegram.
     </p>
 
+    <div class="compose-lineage-hint" id="compose-lineage-hint" hidden></div>
+
     <form id="compose-form" class="nv-form">
       <div class="form-grid-2">
         <div class="field-group">
@@ -226,7 +264,6 @@
             required
             maxlength="48"
             autocomplete="off"
-            autofocus
             placeholder="Ej. Marta, Mamá, Los de siempre…"
           />
         </div>
@@ -298,15 +335,15 @@
         </div>
       </div>
 
-      <div class="field-group">
+      <div class="field-group" id="delivery-field-group">
         <span class="field-label" data-i18n="label_delivery">Apertura de la cápsula</span>
         <div class="mode-grid">
           <label class="mode-card">
-            <input type="radio" name="unlock_mode" value="instant" checked />
+            <input type="radio" name="unlock_mode" value="instant" id="unlock-mode-instant" checked />
             <span data-i18n="mode_instant">🔓 Abrir al instante</span>
           </label>
           <label class="mode-card">
-            <input type="radio" name="unlock_mode" value="midnight" />
+            <input type="radio" name="unlock_mode" value="midnight" id="unlock-mode-midnight" />
             <span data-i18n="mode_midnight">🕛 Sellada hasta las 00:00</span>
           </label>
         </div>
@@ -418,7 +455,6 @@
           required
           maxlength="84"
           autocomplete="off"
-          autofocus
           placeholder="Ej. El agotamiento de querer llegar a todo…"
         />
       </div>
@@ -428,6 +464,31 @@
         <span data-i18n="burn_submit">Convertir en ceniza y chispas</span>
       </button>
     </form>
+  </dialog>
+
+  <!-- MODAL 4: Explore & Search Stars in the Shared Sky -->
+  <dialog id="explore-dialog" class="nv-dialog" closedby="any" aria-labelledby="explore-title">
+    <div class="dialog-header">
+      <h1 id="explore-title" class="dialog-title" data-i18n="explore_title">Buscar en el cielo compartido</h1>
+      <button type="button" class="icon-close-btn" command="close" commandfor="explore-dialog" data-close-dialog="explore-dialog" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="dialog-lead" data-i18n="explore_lead">
+      Encuentra cualquier estrella pública por destinatario, remitente o número (#0014) para localizarla en el firmamento o abrir su deseo.
+    </p>
+
+    <div class="explore-controls">
+      <label class="sr-only" for="explore-search-input" data-i18n="explore_search_label">Buscar estrella</label>
+      <input
+        id="explore-search-input"
+        class="nv-input"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        placeholder="Busca un nombre o #número…"
+      />
+    </div>
+
+    <div class="explore-results" id="explore-results" role="region" aria-live="polite"></div>
   </dialog>
 
   <script id="boot-data" type="application/json">{{ boot_json | safe }}</script>

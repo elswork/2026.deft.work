@@ -1,22 +1,38 @@
 (() => {
   const bootEl = document.getElementById("boot-data");
-  const BOOT = bootEl ? JSON.parse(bootEl.textContent) : { baseUrl: window.location.origin, focusedStar: null, sky: { total_stars: 12, stars: [] }, auguries: { es: [], en: [] } };
+  const BOOT = bootEl
+    ? JSON.parse(bootEl.textContent)
+    : {
+        baseUrl: window.location.origin,
+        focusedStar: null,
+        sky: { total_stars: 12, stars: [] },
+        auguries: { es: [], en: [] }
+      };
 
   const I18N = {
     es: {
       brand_name: "Nochevieja 2026",
+      brand_name_2027: "Año Nuevo 2027",
       stars_lit_label: "estrellas encendidas",
       sound_on: "Sonido",
       sound_off: "Silencio",
       stop_btn: "Detener",
       hero_eyebrow: "El cielo compartido · 31 de diciembre",
+      hero_eyebrow_2027: "Primer cielo de 2027 · ¡Feliz Año Nuevo!",
       hero_title: "Enciende una estrella para quien iluminó tu 2026",
-      hero_sub: "Toca el cielo para lanzar pólvora silenciosa, pulsa cualquier estrella encendida para leer su deseo o dedica una cápsula personal con augurio para 2027.",
+      hero_title_2027: "Enciende tu estrella de Año Nuevo para quien iluminó tu 2026",
+      hero_sub:
+        "Toca el cielo para lanzar pólvora silenciosa, pulsa cualquier estrella encendida para leer su deseo o dedica una cápsula personal con augurio para 2027.",
+      hero_sub_2027:
+        "¡Ya estamos en 2027! Explora los deseos encendidos esta noche o dedica una estrella con augurio de Año Nuevo a quien más quieras.",
       open_my_star: "Abrir mi estrella",
-      send_spark: "Enviar destello",
+      react_spark: "Destello",
+      react_cheer: "Brindar",
+      react_hug: "Abrazo",
+      peek_open: "Abrir →",
       augury_title: "🔮 Tu augurio para 2027",
       augury_reroll: "↻ Otra chispa",
-      cta_dedicate_another: "Dedicar una estrella a otra persona",
+      cta_dedicate_other_short: "Dedicar a otra persona",
       btn_story_card: "Guardar postal Stories",
       btn_share_star: "Compartir enlace",
       btn_explore_sky: "Ver el cielo",
@@ -24,9 +40,12 @@
       dock_my_star: "Mi dedicatoria",
       dock_burn: "Quemar algo de 2026",
       dock_bells: "Las 12 Campanadas",
-      hud_footnote: "Toca o arrastra en el cielo para lanzar chispas · Pulsa una estrella brillante para leer su deseo · 2026.deft.work",
+      hud_footnote:
+        "Toca o arrastra en el cielo para lanzar chispas · Pulsa una estrella brillante para leer su deseo · 2026.deft.work",
       compose_title: "Dedica una estrella de Nochevieja",
-      compose_lead: "Crea un enlace único con su propia constelación, tu mensaje y un augurio de buena suerte para 2027. Listo para enviar por WhatsApp o Telegram.",
+      compose_title_2027: "Dedica una estrella de Año Nuevo 2027",
+      compose_lead:
+        "Crea un enlace único con su propia constelación, tu mensaje y un augurio de buena suerte para 2027. Listo para enviar por WhatsApp o Telegram.",
       label_recipient: "¿Para quién es?",
       label_sender: "¿De parte de quién?",
       label_presets: "Inspiración en un toque (puedes editarlo libremente)",
@@ -56,7 +75,8 @@
       btn_download_story: "Postal 9:16 (Stories)",
       btn_view_ceremony: "Ver cómo se abre",
       burn_title: "La Hoguera Silenciosa de 2026",
-      burn_lead: "Escribe una carga, una prisa o un mal rato que quieras dejar atrás en 2026. Es 100 % privado: nunca se envía al servidor y verás cómo cada letra se deshace en chispas hacia la noche.",
+      burn_lead:
+        "Escribe una carga, una prisa o un mal rato que quieras dejar atrás en 2026. Es 100 % privado: nunca se envía al servidor y verás cómo cada letra se deshace en chispas hacia la noche.",
       burn_c1: "Las prisas constantes",
       burn_c2: "La culpa por descansar",
       burn_c3: "El ruido que no sumaba",
@@ -64,6 +84,14 @@
       burn_label: "¿Qué se queda en 2026?",
       burn_submit: "Convertir en ceniza y chispas",
       burn_released: "✦ Soltado. Entras en 2027 más ligero.",
+      explore_title: "Buscar en el cielo compartido",
+      explore_lead:
+        "Encuentra cualquier estrella pública por destinatario, remitente o número (#0014) para localizarla en el firmamento o abrir su deseo.",
+      explore_search_label: "Buscar estrella",
+      explore_search_placeholder: "Busca un nombre o #número…",
+      explore_locate: "🌌 En cielo",
+      explore_open: "💌 Abrir",
+      explore_empty: "No hemos encontrado ninguna estrella pública con esa búsqueda.",
       happy_2027: "🥂 ¡Feliz 2027!",
       ambient_mode: "Modo salón",
       landscape_recommend: "Gira el móvil en horizontal para ver el cielo panorámico y la gran cuenta atrás",
@@ -72,18 +100,27 @@
     },
     en: {
       brand_name: "New Year's Eve 2026",
+      brand_name_2027: "New Year 2027",
       stars_lit_label: "stars lit tonight",
       sound_on: "Sound",
       sound_off: "Muted",
       stop_btn: "Stop",
       hero_eyebrow: "The Shared Midnight Sky · Dec 31",
+      hero_eyebrow_2027: "First Sky of 2027 · Happy New Year!",
       hero_title: "Light a star for someone who brightened your 2026",
-      hero_sub: "Tap the sky for silent fireworks, touch any glowing star to read its wish, or send a personal midnight capsule with a 2027 augury.",
+      hero_title_2027: "Light a New Year star for someone who brightened your 2026",
+      hero_sub:
+        "Tap the sky for silent fireworks, touch any glowing star to read its wish, or send a personal midnight capsule with a 2027 augury.",
+      hero_sub_2027:
+        "Welcome to 2027! Explore the wishes lit across the sky tonight or send a New Year star and 2027 augury to someone you love.",
       open_my_star: "Open my star",
-      send_spark: "Send spark",
+      react_spark: "Spark",
+      react_cheer: "Toast",
+      react_hug: "Hug",
+      peek_open: "Open →",
       augury_title: "🔮 Your 2027 augury",
       augury_reroll: "↻ Another spark",
-      cta_dedicate_another: "Light a star for someone else",
+      cta_dedicate_other_short: "Light for someone else",
       btn_story_card: "Save Story card",
       btn_share_star: "Share link",
       btn_explore_sky: "Explore sky",
@@ -91,9 +128,12 @@
       dock_my_star: "My dedication",
       dock_burn: "Burn 2026 baggage",
       dock_bells: "The 12 Midnight Bells",
-      hud_footnote: "Tap or drag the sky for sparks · Touch any bright star to read its wish · 2026.deft.work",
+      hud_footnote:
+        "Tap or drag the sky for sparks · Touch any bright star to read its wish · 2026.deft.work",
       compose_title: "Dedicate a New Year's Eve Star",
-      compose_lead: "Create a unique link with its own constellation, your message, and a good-luck augury for 2027—ready for WhatsApp or Telegram.",
+      compose_title_2027: "Dedicate a 2027 New Year Star",
+      compose_lead:
+        "Create a unique link with its own constellation, your message, and a good-luck augury for 2027—ready for WhatsApp or Telegram.",
       label_recipient: "Who is it for?",
       label_sender: "From whom?",
       label_presets: "One-tap inspiration (freely editable)",
@@ -123,7 +163,8 @@
       btn_download_story: "9:16 Story Card",
       btn_view_ceremony: "Preview unveiling",
       burn_title: "The Silent Bonfire of 2026",
-      burn_lead: "Write down one worry, rush, or heavy moment to leave behind in 2026. 100% private on your device—watch every letter dissolve into rising embers.",
+      burn_lead:
+        "Write down one worry, rush, or heavy moment to leave behind in 2026. 100% private on your device—watch every letter dissolve into rising embers.",
       burn_c1: "Constant rushing",
       burn_c2: "Guilt about resting",
       burn_c3: "Unnecessary noise",
@@ -131,6 +172,14 @@
       burn_label: "What stays behind in 2026?",
       burn_submit: "Turn into ash & sparks",
       burn_released: "✦ Released. You step into 2027 lighter.",
+      explore_title: "Search the shared sky",
+      explore_lead:
+        "Find any public star by recipient, sender, or #number to highlight it in the night sky or open its full wish.",
+      explore_search_label: "Search star",
+      explore_search_placeholder: "Search a name or #number…",
+      explore_locate: "🌌 In sky",
+      explore_open: "💌 Open",
+      explore_empty: "No public stars matched that search.",
       happy_2027: "🥂 Happy 2027!",
       ambient_mode: "Ambient mode",
       landscape_recommend: "Rotate your phone sideways for the panoramic sky & giant background countdown",
@@ -196,17 +245,25 @@
     }
   };
 
+  const SENDER_STORAGE_KEY = "nv2026_sender_name";
+  const isFinePointer = () => window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+
   const urlLang = new URLSearchParams(window.location.search).get("lang");
   let lang = urlLang === "en" || BOOT.focusedStar?.lang === "en" ? "en" : "es";
 
   let currentStar = BOOT.focusedStar || null;
   let lastCreatedStar = BOOT.focusedStar || null;
+  let composeParentStar = null;
   let skyData = BOOT.sky || { total_stars: 12, stars: [] };
+  const knownSlugs = new Set((skyData.stars || []).map((s) => s.slug));
+  if (currentStar?.slug) knownSlugs.add(currentStar.slug);
+
   let presetCounters = { warm: 0, humor: 0, family: 0, friends: 0, calm: 0 };
   let whisperTimer = null;
   let userSparkCount = 0;
   let auguryCursor = 0;
   let midnightCelebrated = false;
+  let postMidnightAdapted = false;
   let bellsTimers = [];
   let bellsRunning = false;
   let ambientActive = false;
@@ -232,14 +289,28 @@
   const peekSender = document.getElementById("peek-sender");
   const peekSparkBtn = document.getElementById("peek-spark-btn");
   const peekSparkCount = document.getElementById("peek-spark-count");
+  const peekCheerBtn = document.getElementById("peek-cheer-btn");
+  const peekCheerCount = document.getElementById("peek-cheer-count");
+  const peekHugBtn = document.getElementById("peek-hug-btn");
+  const peekHugCount = document.getElementById("peek-hug-count");
+  const peekOpenLink = document.getElementById("peek-open-link");
   let activePeekStar = null;
 
   const composeDialog = document.getElementById("compose-dialog");
   const shareDialog = document.getElementById("share-dialog");
   const burnDialog = document.getElementById("burn-dialog");
+  const exploreDialog = document.getElementById("explore-dialog");
+  const exploreSearchInput = document.getElementById("explore-search-input");
+  const exploreResultsEl = document.getElementById("explore-results");
 
   function t(key) {
     return (I18N[lang] && I18N[lang][key]) || I18N.es[key] || key;
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str == null ? "" : String(str);
+    return div.innerHTML;
   }
 
   function announceSR(msg) {
@@ -281,12 +352,38 @@
     }, duration);
   }
 
+  function starToPreviewShape(star) {
+    if (!star) return null;
+    if (star.preview !== undefined) return star;
+    return {
+      ...star,
+      preview: star.unlock_midnight && !isPastMidnight2027()
+        ? lang === "en"
+          ? "Locked until 00:00 · 2027"
+          : "Cápsula sellada hasta las 00:00 · 2027"
+        : (star.message || "").slice(0, 140)
+    };
+  }
+
+  // Always guarantee currentStar is present in the canvas star list even if private or older than top 160
+  function syncCanvasStars(focusedOverride = undefined) {
+    const list = Array.isArray(skyData.stars) ? [...skyData.stars] : [];
+    if (currentStar && !list.some((s) => s.slug === currentStar.slug)) {
+      list.unshift(starToPreviewShape(currentStar));
+    }
+    const focusSlug = focusedOverride !== undefined ? focusedOverride : currentStar?.slug || null;
+    skyEngine.setCommunityStars(list, focusSlug);
+  }
+
   // Initialize Canvas Engine
   const skyEngine = new window.NightSkyEngine(canvas, {
     onStarSelect(star) {
       openStarPeek(star);
     },
     onUserSpark() {
+      if (!starPeek.hidden) {
+        starPeek.hidden = true;
+      }
       userSparkCount++;
       if (!currentStar && userSparkCount === 1) {
         homeHero.classList.add("quiet");
@@ -300,7 +397,7 @@
       }
     }
   });
-  skyEngine.setCommunityStars(skyData.stars, currentStar?.slug || null);
+  syncCanvasStars(currentStar?.slug || null);
 
   // --- Modern Web Guidance Dialog & Top-Layer Helpers ---
   let supportsDisplayTransition;
@@ -358,7 +455,6 @@
     });
   }
 
-  // Fallback for `<dialog closedby="any">` light dismiss + smooth exit on Esc
   for (const dlg of document.querySelectorAll("dialog.nv-dialog")) {
     dlg.addEventListener("cancel", (e) => {
       e.preventDefault();
@@ -380,7 +476,7 @@
     }
   }
 
-  // --- Modern Web Guidance Copy Button (`command="--copy"` + VoiceOver dedup + legacy fallback) ---
+  // --- Copy Button (`command="--copy"` + fallback) ---
   const copyTimers = new WeakMap();
   let lastCopyAnnouncement = "";
 
@@ -462,6 +558,40 @@
     });
   }
 
+  // --- Post-Midnight (00:00 -> Jan 1, 2027) Smooth Adaptation ---
+  function isPastMidnight2027() {
+    const target = new Date(2027, 0, 1, 0, 0, 0).getTime();
+    return Date.now() >= target;
+  }
+
+  function applyPhaseCopy() {
+    const past00 = isPastMidnight2027();
+    const deliveryGroup = document.getElementById("delivery-field-group");
+    const instantRadio = document.getElementById("unlock-mode-instant");
+
+    if (deliveryGroup) {
+      deliveryGroup.hidden = past00;
+      if (past00 && instantRadio) {
+        instantRadio.checked = true;
+      }
+    }
+
+    const brandSpan = document.querySelector('#home-brand-link [data-i18n="brand_name"]');
+    if (brandSpan) brandSpan.textContent = t(past00 ? "brand_name_2027" : "brand_name");
+
+    const eyebrowEl = document.getElementById("hero-eyebrow-text");
+    if (eyebrowEl) eyebrowEl.textContent = t(past00 ? "hero_eyebrow_2027" : "hero_eyebrow");
+
+    const heroTitleEl = document.getElementById("hero-title-text");
+    if (heroTitleEl) heroTitleEl.textContent = t(past00 ? "hero_title_2027" : "hero_title");
+
+    const heroSubEl = document.getElementById("hero-sub-text");
+    if (heroSubEl) heroSubEl.textContent = t(past00 ? "hero_sub_2027" : "hero_sub");
+
+    const composeTitleEl = document.getElementById("compose-title");
+    if (composeTitleEl) composeTitleEl.textContent = t(past00 ? "compose_title_2027" : "compose_title");
+  }
+
   // --- Localization ---
   function applyTranslations() {
     document.documentElement.lang = lang;
@@ -470,6 +600,10 @@
       const key = el.getAttribute("data-i18n");
       el.textContent = t(key);
     }
+    if (exploreSearchInput) {
+      exploreSearchInput.placeholder = t("explore_search_placeholder");
+    }
+    applyPhaseCopy();
     soundLabel.textContent = window.nightAudio?.enabled ? t("sound_on") : t("sound_off");
     if (currentStar) {
       populateUnveilAndCard(currentStar);
@@ -479,6 +613,9 @@
   langBtn.addEventListener("click", () => {
     lang = lang === "es" ? "en" : "es";
     applyTranslations();
+    if (exploreDialog?.open) {
+      renderExploreResults(lastExploreResults);
+    }
   });
 
   // --- Sound Toggle ---
@@ -492,13 +629,8 @@
   });
 
   // --- Countdown to 2027-01-01T00:00:00 (Visitor Local Time) ---
-  function isPastMidnight2027() {
-    const target = new Date(2027, 0, 1, 0, 0, 0).getTime();
-    return Date.now() >= target;
-  }
-
   function formatRemaining(ms) {
-    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
     const h = Math.floor(totalSec / 3600);
     const m = Math.floor((totalSec % 3600) / 60);
     const s = totalSec % 60;
@@ -516,9 +648,13 @@
     if (diff <= 0) {
       countdownTextEl.textContent = t("happy_2027");
       skyEngine.setWatermarkClock("2027", t("watermark_2027_label"), ambientActive);
+      if (!postMidnightAdapted) {
+        postMidnightAdapted = true;
+        applyPhaseCopy();
+      }
       if (!midnightCelebrated) {
         midnightCelebrated = true;
-        if (diff > -15000) {
+        if (diff > -15000 && !bellsRunning) {
           skyEngine.showSkyBanner("2027", 5500);
           skyEngine.launchGrandShow("gold", 8);
         }
@@ -532,7 +668,11 @@
 
     const clock = formatRemaining(diff);
     countdownTextEl.textContent = lang === "en" ? `2027 in ${clock}` : `2027 en ${clock}`;
-    skyEngine.setWatermarkClock(clock, t("watermark_label"), ambientActive || homeHero.classList.contains("quiet"));
+    skyEngine.setWatermarkClock(
+      clock,
+      t("watermark_label"),
+      ambientActive || homeHero.classList.contains("quiet")
+    );
 
     if (currentStar && currentStar.unlock_midnight && !unveilBox.hidden) {
       lockBox.hidden = false;
@@ -542,31 +682,49 @@
           : `Cápsula de medianoche: se desbloquea a las 00:00 (${clock})`;
     }
   }
-  setInterval(updateCountdown, 1000);
+  setInterval(updateCountdown, 500);
 
   // --- Unveiling Ceremony & Dedication Card ---
   function populateUnveilAndCard(star) {
     const numStr = String(star.number || 1).padStart(4, "0");
+    const past00 = isPastMidnight2027();
     document.getElementById("unveil-badge").textContent =
-      lang === "en" ? `STAR #${numStr} · NEW YEAR'S EVE 2026` : `ESTRELLA #${numStr} · NOCHEVIEJA 2026`;
+      lang === "en"
+        ? `STAR #${numStr} · ${past00 ? "NEW YEAR 2027" : "NEW YEAR'S EVE 2026"}`
+        : `ESTRELLA #${numStr} · ${past00 ? "AÑO NUEVO 2027" : "NOCHEVIEJA 2026"}`;
     document.getElementById("unveil-title").textContent =
       lang === "en"
         ? `${star.sender} lit a star for ${star.recipient}`
         : `${star.sender} ha encendido una estrella para ${star.recipient}`;
     document.getElementById("unveil-sub").textContent =
       lang === "en"
-        ? "On the last night of 2026, a personal dedication and a 2027 augury were saved under your name."
-        : "En la última noche de 2026 han guardado una dedicatoria y un augurio de 2027 con tu nombre.";
+        ? past00
+          ? "Welcome to 2027! Open the personal dedication and 2027 augury saved under your name."
+          : "On the last night of 2026, a personal dedication and a 2027 augury were saved under your name."
+        : past00
+          ? "¡Feliz 2027! Abre la dedicatoria personal y el augurio de Año Nuevo que guardaron con tu nombre."
+          : "En la última noche de 2026 han guardado una dedicatoria y un augurio de 2027 con tu nombre.";
 
     document.getElementById("card-star-badge").textContent =
-      lang === "en" ? `✦ STAR #${numStr} · SKY OF 2026` : `✦ ESTRELLA #${numStr} · CIELO DE 2026`;
+      lang === "en" ? `✦ STAR #${numStr}` : `✦ ESTRELLA #${numStr}`;
     document.getElementById("card-recipient").textContent =
       lang === "en" ? `For ${star.recipient}` : `Para ${star.recipient}`;
     document.getElementById("card-message").textContent = star.message;
     document.getElementById("card-sender").textContent =
       lang === "en" ? `— With love, ${star.sender}` : `— Con cariño, ${star.sender}`;
     document.getElementById("card-augury").textContent = star.augury;
-    document.getElementById("card-spark-count").textContent = String(star.sparks || 1);
+
+    document.getElementById("card-spark-count").textContent = String(star.sparks ?? 1);
+    document.getElementById("card-cheer-count").textContent = String(star.cheers ?? 0);
+    document.getElementById("card-hug-count").textContent = String(star.hugs ?? 0);
+
+    const replyLabel = document.getElementById("card-reply-sender-label");
+    if (replyLabel) {
+      replyLabel.textContent =
+        lang === "en"
+          ? `Reply to ${star.sender} with a star`
+          : `Responder a ${star.sender} con una estrella`;
+    }
   }
 
   function enterUnveilMode(star) {
@@ -578,7 +736,7 @@
     unveilBox.hidden = false;
     dockReopenBtn.hidden = true;
     starPeek.hidden = true;
-    skyEngine.setCommunityStars(skyData.stars, star.slug);
+    syncCanvasStars(star.slug);
     updateCountdown();
   }
 
@@ -633,6 +791,10 @@
   document.getElementById("card-explore-sky-btn").addEventListener("click", () => {
     dedicationCard.hidden = true;
     dockReopenBtn.hidden = false;
+    if (currentStar) {
+      syncCanvasStars(currentStar.slug);
+      skyEngine.highlightStar(currentStar);
+    }
   });
 
   dockReopenBtn.addEventListener("click", () => {
@@ -642,29 +804,79 @@
     dockReopenBtn.hidden = true;
   });
 
-  async function sendSparkToSlug(slug) {
-    try {
-      const res = await fetch(`/api/stars/${encodeURIComponent(slug)}/spark`, { method: "POST" });
-      if (!res.ok) return null;
-      const data = await res.json();
-      const target = skyData.stars.find((s) => s.slug === slug);
-      if (target) target.sparks = data.sparks;
-      if (currentStar && currentStar.slug === slug) currentStar.sparks = data.sparks;
-      return data.sparks;
-    } catch (_) {
-      return null;
+  // --- 3 One-Tap Reactions (✦ Spark · 🥂 Cheer · ❤️ Hug) with Optimistic UI ---
+  function syncStarReactionCounts(slug, counts) {
+    const target = skyData.stars.find((s) => s.slug === slug);
+    if (target) {
+      if (counts.sparks !== undefined) target.sparks = counts.sparks;
+      if (counts.cheers !== undefined) target.cheers = counts.cheers;
+      if (counts.hugs !== undefined) target.hugs = counts.hugs;
+    }
+    if (currentStar && currentStar.slug === slug) {
+      if (counts.sparks !== undefined) currentStar.sparks = counts.sparks;
+      if (counts.cheers !== undefined) currentStar.cheers = counts.cheers;
+      if (counts.hugs !== undefined) currentStar.hugs = counts.hugs;
+      document.getElementById("card-spark-count").textContent = String(currentStar.sparks ?? 1);
+      document.getElementById("card-cheer-count").textContent = String(currentStar.cheers ?? 0);
+      document.getElementById("card-hug-count").textContent = String(currentStar.hugs ?? 0);
+    }
+    if (activePeekStar && activePeekStar.slug === slug) {
+      if (counts.sparks !== undefined) activePeekStar.sparks = counts.sparks;
+      if (counts.cheers !== undefined) activePeekStar.cheers = counts.cheers;
+      if (counts.hugs !== undefined) activePeekStar.hugs = counts.hugs;
+      peekSparkCount.textContent = String(activePeekStar.sparks ?? 1);
+      peekCheerCount.textContent = String(activePeekStar.cheers ?? 0);
+      peekHugCount.textContent = String(activePeekStar.hugs ?? 0);
     }
   }
 
-  document.getElementById("card-spark-btn").addEventListener("click", async () => {
-    if (!currentStar) return;
-    skyEngine.burst(window.innerWidth * 0.5, window.innerHeight * 0.25, currentStar.palette, 1.0, "willow");
-    window.nightAudio?.playSpark(0.5, 0.25, true);
-    const updated = await sendSparkToSlug(currentStar.slug);
-    if (updated !== null) {
-      document.getElementById("card-spark-count").textContent = String(updated);
+  function triggerReactionVisuals(star, kind, xPx, yPx) {
+    if (kind === "cheer") {
+      skyEngine.burst(xPx, yPx, "gold", 1.05, "ring");
+      window.nightAudio?.playCheer();
+    } else if (kind === "hug") {
+      skyEngine.burst(xPx, yPx, "rose", 1.05, "peony");
+      window.nightAudio?.playHug();
+    } else {
+      skyEngine.burst(xPx, yPx, star?.palette || "gold", 1.05, "willow");
+      window.nightAudio?.playSpark(xPx / Math.max(1, window.innerWidth), yPx / Math.max(1, window.innerHeight), true);
     }
-  });
+  }
+
+  async function sendReaction(star, kind = "spark", xPx = null, yPx = null) {
+    if (!star || !star.slug) return;
+    const rx = xPx ?? star.sky_x * window.innerWidth;
+    const ry = yPx ?? star.sky_y * window.innerHeight;
+    triggerReactionVisuals(star, kind, rx, ry);
+
+    // Optimistic instant +1
+    const fieldMap = { spark: "sparks", cheer: "cheers", hug: "hugs" };
+    const field = fieldMap[kind] || "sparks";
+    const optimistic = { [field]: (star[field] || 0) + 1 };
+    syncStarReactionCounts(star.slug, optimistic);
+
+    try {
+      const res = await fetch(`/api/stars/${encodeURIComponent(star.slug)}/react`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind })
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      syncStarReactionCounts(star.slug, data);
+    } catch (_) {}
+  }
+
+  for (const [btnId, kind] of [
+    ["card-spark-btn", "spark"],
+    ["card-cheer-btn", "cheer"],
+    ["card-hug-btn", "hug"]
+  ]) {
+    document.getElementById(btnId)?.addEventListener("click", () => {
+      if (!currentStar) return;
+      sendReaction(currentStar, kind, window.innerWidth * 0.5, window.innerHeight * 0.25);
+    });
+  }
 
   // --- Community Star Peek ---
   function openStarPeek(star) {
@@ -673,9 +885,12 @@
     homeHero.classList.add("quiet");
     const numStr = String(star.number || 1).padStart(4, "0");
     peekTitle.textContent = lang === "en" ? `For ${star.recipient}` : `Para ${star.recipient}`;
-    peekMsg.textContent = `«${star.preview || ""}»`;
+    peekMsg.textContent = `«${star.preview || (star.message || "").slice(0, 140)}»`;
     peekSender.textContent = `— ${star.sender} · #${numStr}`;
-    peekSparkCount.textContent = String(star.sparks || 1);
+    peekSparkCount.textContent = String(star.sparks ?? 1);
+    peekCheerCount.textContent = String(star.cheers ?? 0);
+    peekHugCount.textContent = String(star.hugs ?? 0);
+    peekOpenLink.href = `/d/${encodeURIComponent(star.slug)}`;
     starPeek.hidden = false;
   }
 
@@ -683,25 +898,97 @@
     starPeek.hidden = true;
   });
 
-  peekSparkBtn.addEventListener("click", async () => {
-    if (!activePeekStar) return;
-    skyEngine.burst(
-      activePeekStar.sky_x * window.innerWidth,
-      activePeekStar.sky_y * window.innerHeight,
-      activePeekStar.palette,
-      1.05,
-      "willow"
-    );
-    window.nightAudio?.playSpark(activePeekStar.sky_x, activePeekStar.sky_y, true);
-    const updated = await sendSparkToSlug(activePeekStar.slug);
-    if (updated !== null) {
-      peekSparkCount.textContent = String(updated);
-    }
+  peekSparkBtn?.addEventListener("click", () => {
+    if (activePeekStar) sendReaction(activePeekStar, "spark");
+  });
+  peekCheerBtn?.addEventListener("click", () => {
+    if (activePeekStar) sendReaction(activePeekStar, "cheer");
+  });
+  peekHugBtn?.addEventListener("click", () => {
+    if (activePeekStar) sendReaction(activePeekStar, "hug");
   });
 
-  // --- Compose Form & Preset Inspiration Chips ---
+  // --- Reciprocity & Multi-Send Compose Modal ---
+  const inputRecipient = document.getElementById("input-recipient");
+  const inputSender = document.getElementById("input-sender");
   const inputMessage = document.getElementById("input-message");
   const msgCharCount = document.getElementById("msg-char-count");
+  const lineageHintEl = document.getElementById("compose-lineage-hint");
+
+  // Restore saved sender name if available
+  try {
+    const savedSender = localStorage.getItem(SENDER_STORAGE_KEY);
+    if (savedSender && inputSender && !inputSender.value) {
+      inputSender.value = savedSender;
+    }
+  } catch (_) {}
+
+  function openComposeModal({ replyToStar = null, parentStar = null } = {}) {
+    applyPhaseCopy();
+    document.getElementById("compose-error").textContent = "";
+
+    try {
+      const savedSender = localStorage.getItem(SENDER_STORAGE_KEY);
+      if (savedSender && !inputSender.value.trim()) {
+        inputSender.value = savedSender;
+      }
+    } catch (_) {}
+
+    composeParentStar = replyToStar || parentStar || currentStar || activePeekStar || null;
+
+    if (replyToStar) {
+      inputRecipient.value = replyToStar.sender || "";
+      if (lineageHintEl) {
+        const numStr = String(replyToStar.number || 1).padStart(4, "0");
+        lineageHintEl.textContent =
+          lang === "en"
+            ? `🌱 Your star will be connected by a golden constellation thread to ${replyToStar.sender}'s star (#${numStr}).`
+            : `🌱 Tu estrella quedará unida por un hilo dorado en el cielo a la de ${replyToStar.sender} (#${numStr}).`;
+        lineageHintEl.hidden = false;
+      }
+    } else {
+      inputRecipient.value = "";
+      if (lineageHintEl) {
+        if (composeParentStar) {
+          const numStr = String(composeParentStar.number || 1).padStart(4, "0");
+          lineageHintEl.textContent =
+            lang === "en"
+              ? `🌱 Born from star #${numStr} — both stars will share a golden constellation thread.`
+              : `🌱 Nacida desde la estrella #${numStr} — ambas quedarán unidas por un hilo dorado.`;
+          lineageHintEl.hidden = false;
+        } else {
+          lineageHintEl.hidden = true;
+        }
+      }
+    }
+
+    if (!composeDialog.open) {
+      composeDialog.showModal();
+    }
+
+    // Only auto-focus on desktop fine pointers so mobile keyboards don't cover inspiration chips
+    if (isFinePointer()) {
+      if (!inputRecipient.value.trim()) {
+        inputRecipient.focus();
+      } else if (!inputSender.value.trim()) {
+        inputSender.focus();
+      } else {
+        inputMessage.focus();
+      }
+    }
+  }
+
+  document.getElementById("dock-compose-btn").addEventListener("click", () => {
+    openComposeModal({ replyToStar: null, parentStar: currentStar || activePeekStar || null });
+  });
+
+  document.getElementById("card-reply-sender-btn").addEventListener("click", () => {
+    openComposeModal({ replyToStar: currentStar });
+  });
+
+  document.getElementById("card-dedicate-other-btn").addEventListener("click", () => {
+    openComposeModal({ replyToStar: null, parentStar: currentStar });
+  });
 
   inputMessage.addEventListener("input", () => {
     msgCharCount.textContent = String(inputMessage.value.length);
@@ -717,7 +1004,7 @@
     presetCounters[cat]++;
     inputMessage.value = text;
     msgCharCount.textContent = String(text.length);
-    inputMessage.focus();
+    if (isFinePointer()) inputMessage.focus();
   });
 
   document.getElementById("compose-form").addEventListener("submit", async (e) => {
@@ -727,16 +1014,20 @@
     const submitLabel = document.getElementById("compose-submit-label");
     errEl.textContent = "";
 
-    const recipient = document.getElementById("input-recipient").value.trim();
-    const sender = document.getElementById("input-sender").value.trim();
+    const recipient = inputRecipient.value.trim();
+    const sender = inputSender.value.trim();
     const message = inputMessage.value.trim();
     const palette = document.querySelector('input[name="palette"]:checked')?.value || "gold";
-    const unlockMode = document.querySelector('input[name="unlock_mode"]:checked')?.value || "instant";
+    const unlockMode = isPastMidnight2027()
+      ? "instant"
+      : document.querySelector('input[name="unlock_mode"]:checked')?.value || "instant";
     const isPublic = document.getElementById("input-is-public").checked;
 
     if (!recipient || !sender || message.length < 3) {
       errEl.textContent =
-        lang === "en" ? "Please fill in recipient, your name, and a short message." : "Completa destinatario, tu nombre y una dedicatoria.";
+        lang === "en"
+          ? "Please fill in recipient, your name, and a short message."
+          : "Completa destinatario, tu nombre y una dedicatoria.";
       return;
     }
 
@@ -744,7 +1035,8 @@
     submitLabel.textContent = t("btn_creating");
 
     try {
-      const parentSlug = currentStar?.slug || activePeekStar?.slug || null;
+      const parentSlug =
+        composeParentStar?.slug || currentStar?.slug || activePeekStar?.slug || null;
       const res = await fetch("/api/stars", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -766,22 +1058,24 @@
 
       const created = data.star;
       lastCreatedStar = created;
+      knownSlugs.add(created.slug);
+
+      // Remember sender for rapid multi-star sends & clean recipient/message for next star
+      try {
+        localStorage.setItem(SENDER_STORAGE_KEY, sender);
+      } catch (_) {}
+      inputRecipient.value = "";
+      inputMessage.value = "";
+      msgCharCount.textContent = "0";
 
       // Update live sky immediately
       skyData.total_stars = (skyData.total_stars || 0) + 1;
       liveStarsCountEl.textContent = String(skyData.total_stars);
       if (created.is_public) {
-        skyData.stars.unshift({
-          ...created,
-          preview: created.unlock_midnight
-            ? lang === "en"
-              ? "Locked until 00:00 · 2027"
-              : "Cápsula sellada hasta las 00:00 · 2027"
-            : created.message.slice(0, 140)
-        });
+        skyData.stars.unshift(starToPreviewShape(created));
       }
-      skyEngine.setCommunityStars(skyData.stars, created.slug);
-      skyEngine.burst(created.sky_x * window.innerWidth, created.sky_y * window.innerHeight, created.palette, 1.35, "willow");
+      syncCanvasStars(created.slug);
+      skyEngine.launchShootingStarTo(created);
       window.nightAudio?.playUnveilChord();
 
       await closeTopLayer(composeDialog);
@@ -813,8 +1107,12 @@
         : `✦ He encendido la Estrella #${numStr} para ti (${star.recipient}) en el cielo de Nochevieja 2026, con una dedicatoria y tu augurio para 2027:\n${url}`;
 
     document.getElementById("share-wa-link").href = `https://wa.me/?text=${encodeURIComponent(shareMsg)}`;
-    document.getElementById("share-tg-link").href = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(
-      lang === "en" ? `✦ I lit a star for ${star.recipient} · New Year's Eve 2026` : `✦ He encendido una estrella para ${star.recipient} · Nochevieja 2026`
+    document.getElementById("share-tg-link").href = `https://t.me/share/url?url=${encodeURIComponent(
+      url
+    )}&text=${encodeURIComponent(
+      lang === "en"
+        ? `✦ I lit a star for ${star.recipient} · New Year's Eve 2026`
+        : `✦ He encendido una estrella para ${star.recipient} · Nochevieja 2026`
     )}`;
 
     const nativeBtn = document.getElementById("share-native-btn");
@@ -857,8 +1155,137 @@
   document.getElementById("share-preview-btn").addEventListener("click", async () => {
     if (!lastCreatedStar) return;
     await closeTopLayer(shareDialog);
-    window.history.pushState({}, "", `/d/${lastCreatedStar.slug}`);
+    window.history.pushState({ starSlug: lastCreatedStar.slug }, "", `/d/${lastCreatedStar.slug}`);
     enterUnveilMode(lastCreatedStar);
+  });
+
+  window.addEventListener("popstate", () => {
+    if (window.location.pathname === "/") {
+      currentStar = null;
+      unveilBox.hidden = true;
+      dedicationCard.hidden = true;
+      dockReopenBtn.hidden = true;
+      homeHero.hidden = false;
+      homeHero.classList.remove("quiet");
+      syncCanvasStars(null);
+    }
+  });
+
+  // --- Star Explorer & Search Modal (#explore-dialog) ---
+  let exploreDebounce = null;
+  let lastExploreResults = skyData.stars || [];
+
+  function renderExploreResults(stars) {
+    lastExploreResults = Array.isArray(stars) ? stars : [];
+    if (!exploreResultsEl) return;
+    if (!lastExploreResults.length) {
+      exploreResultsEl.innerHTML = `<div class="explore-empty">${escapeHtml(t("explore_empty"))}</div>`;
+      return;
+    }
+
+    exploreResultsEl.innerHTML = lastExploreResults
+      .map((s) => {
+        const num = String(s.number || 1).padStart(4, "0");
+        const preview = s.preview || (s.message || "").slice(0, 120);
+        const reactions = `✦ ${s.sparks ?? 1}${s.cheers ? ` · 🥂 ${s.cheers}` : ""}${s.hugs ? ` · ❤️ ${s.hugs}` : ""}`;
+        return `
+          <div class="explore-item" data-slug="${escapeHtml(s.slug)}">
+            <div class="explore-item-main">
+              <div class="explore-item-top">
+                <span class="explore-num">#${num}</span>
+                <strong class="explore-names">${escapeHtml(
+                  lang === "en" ? `For ${s.recipient}` : `Para ${s.recipient}`
+                )}</strong>
+                <span class="explore-sender">— ${escapeHtml(s.sender)}</span>
+              </div>
+              <p class="explore-preview">«${escapeHtml(preview)}»</p>
+              <span class="explore-meta">${reactions}</span>
+            </div>
+            <div class="explore-item-actions">
+              <button type="button" class="btn-ghost btn-explore-mini" data-locate-slug="${escapeHtml(s.slug)}">
+                ${escapeHtml(t("explore_locate"))}
+              </button>
+              <a href="/d/${encodeURIComponent(s.slug)}" class="btn-gold btn-explore-mini">
+                ${escapeHtml(t("explore_open"))}
+              </a>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function runStarSearch(query) {
+    const q = (query || "").trim();
+    if (!q) {
+      renderExploreResults(skyData.stars || []);
+      return;
+    }
+    // Instant local match while backend searches all stars in SQLite
+    const low = q.toLowerCase().replace(/^#0*/, "");
+    const localMatches = (skyData.stars || []).filter(
+      (s) =>
+        s.recipient.toLowerCase().includes(low) ||
+        s.sender.toLowerCase().includes(low) ||
+        s.slug.toLowerCase().includes(low) ||
+        String(s.number) === low
+    );
+    if (localMatches.length) {
+      renderExploreResults(localMatches);
+    }
+
+    try {
+      const res = await fetch(`/api/stars/search?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (exploreSearchInput && exploreSearchInput.value.trim() === q) {
+        renderExploreResults(data.stars || []);
+      }
+    } catch (_) {}
+  }
+
+  document.getElementById("explore-stars-btn")?.addEventListener("click", () => {
+    if (exploreSearchInput) exploreSearchInput.value = "";
+    renderExploreResults(skyData.stars || []);
+    if (isFinePointer()) {
+      setTimeout(() => exploreSearchInput?.focus(), 60);
+    }
+  });
+
+  exploreSearchInput?.addEventListener("input", () => {
+    clearTimeout(exploreDebounce);
+    const val = exploreSearchInput.value;
+    exploreDebounce = setTimeout(() => runStarSearch(val), 180);
+  });
+
+  exploreResultsEl?.addEventListener("click", async (e) => {
+    const locateBtn = e.target.closest("[data-locate-slug]");
+    if (!locateBtn) return;
+    const slug = locateBtn.getAttribute("data-locate-slug");
+    const target =
+      lastExploreResults.find((s) => s.slug === slug) ||
+      (skyData.stars || []).find((s) => s.slug === slug);
+    if (!target) return;
+
+    await closeTopLayer(exploreDialog);
+
+    // Ensure target star is in skyData.stars even if older than the 160 window
+    if (!skyData.stars.some((s) => s.slug === target.slug)) {
+      skyData.stars.unshift(target);
+    }
+
+    if (!dedicationCard.hidden) {
+      dedicationCard.hidden = true;
+      if (currentStar) dockReopenBtn.hidden = false;
+    }
+    if (!unveilBox.hidden) {
+      unveilBox.hidden = true;
+      if (currentStar) dockReopenBtn.hidden = false;
+    }
+
+    syncCanvasStars(target.slug);
+    skyEngine.highlightStar(target);
+    openStarPeek(target);
   });
 
   // --- Burn 2026 Baggage Ritual (100% Client-Side) ---
@@ -867,7 +1294,7 @@
     const chip = e.target.closest("[data-burn]");
     if (!chip) return;
     burnInput.value = chip.textContent.trim();
-    burnInput.focus();
+    if (isFinePointer()) burnInput.focus();
   });
 
   document.getElementById("burn-form").addEventListener("submit", async (e) => {
@@ -918,7 +1345,9 @@
 
     // 1. Carillón (0.0s .. 2.2s)
     bellsStatusText.textContent =
-      lang === "en" ? "🔔 Carillon descending… Get your 12 grapes ready!" : "🔔 Baja el carillón… ¡Prepara las 12 uvas! (Aún no comas)";
+      lang === "en"
+        ? "🔔 Carillon descending… Get your 12 grapes ready!"
+        : "🔔 Baja el carillón… ¡Prepara las 12 uvas! (Aún no comas)";
     for (let i = 0; i < 10; i++) {
       scheduleBellStep(i * 180, () => window.nightAudio?.playCarillonTick(i));
     }
@@ -928,7 +1357,9 @@
       const base = 2500 + (q - 1) * 1150;
       scheduleBellStep(base, () => {
         bellsStatusText.textContent =
-          lang === "en" ? `🔔 Quarter ${q} of 4 (Wait for the deep bells!)` : `🔔 Cuartos (${q}/4) — ¡Todavía no son las campanadas!`;
+          lang === "en"
+            ? `🔔 Quarter ${q} of 4 (Wait for the deep bells!)`
+            : `🔔 Cuartos (${q}/4) — ¡Todavía no son las campanadas!`;
         window.nightAudio?.playCuartoStrike(true);
         skyEngine.burst(window.innerWidth * (0.2 + q * 0.15), window.innerHeight * 0.32, "gold", 0.55, "ring");
       });
@@ -937,14 +1368,14 @@
       });
     }
 
-    // 3. Las 12 Campanadas (1 bell every 3.0s — authentic Puerta del Sol cadence)
+    // 3. Las 12 Campanadas (2850ms banner avoids watermark flicker between strikes)
     const firstBellMs = 7800;
     for (let b = 1; b <= 12; b++) {
       scheduleBellStep(firstBellMs + (b - 1) * 2800, () => {
         bellsStatusText.textContent =
           lang === "en" ? `🍇 Bell ${b} of 12!` : `🍇 ¡Campanada ${b} de 12!`;
         window.nightAudio?.playCampanada(b);
-        skyEngine.showSkyBanner(String(b), 2200);
+        skyEngine.showSkyBanner(String(b), 2850);
         const rx = window.innerWidth * (0.18 + ((b * 0.618) % 0.64));
         const ry = window.innerHeight * (0.18 + ((b * 0.37) % 0.3));
         skyEngine.burst(rx, ry, b % 2 === 0 ? "gold" : "rose", 1.15, b % 3 === 0 ? "willow" : "peony");
@@ -968,18 +1399,42 @@
   document.getElementById("dock-bells-btn").addEventListener("click", startCampanadas);
   document.getElementById("bells-stop-btn").addEventListener("click", stopCampanadas);
 
-  // --- Live Sky Background Refresh ---
+  // --- Live Sky Background Refresh + Shooting Stars for Newly Arrived Stars ---
   async function refreshSky() {
     try {
       const res = await fetch("/api/sky");
       if (!res.ok) return;
       const snap = await res.json();
+      const incoming = Array.isArray(snap.stars) ? snap.stars : [];
+      const brandNew = [];
+      for (const s of incoming) {
+        if (s.slug && !knownSlugs.has(s.slug)) {
+          knownSlugs.add(s.slug);
+          brandNew.push(s);
+        }
+      }
+
       skyData = snap;
       liveStarsCountEl.textContent = String(snap.total_stars);
-      skyEngine.setCommunityStars(snap.stars, currentStar?.slug || null);
+      syncCanvasStars();
+
+      // Launch live shooting stars for newly created community stars (up to 3 staggered per cycle)
+      brandNew.slice(0, 3).forEach((s, idx) => {
+        setTimeout(() => {
+          skyEngine.launchShootingStarTo(s);
+          if (idx === 0 && dedicationCard.hidden && unveilBox.hidden) {
+            showWhisper(
+              lang === "en"
+                ? `✦ A new star was just lit for ${s.recipient}`
+                : `✦ Acaban de encender una nueva estrella para ${s.recipient}`,
+              4800
+            );
+          }
+        }, idx * 460);
+      });
     } catch (_) {}
   }
-  setInterval(refreshSky, 25000);
+  setInterval(refreshSky, 22000);
 
   // --- Ambient Salon Mode & Mobile Landscape Hint ---
   const ambientBtn = document.getElementById("ambient-btn");

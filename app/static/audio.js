@@ -13,11 +13,42 @@
       this.master = null;
       this.delayBus = null;
       this.noiseBuffer = null;
+      this._bindLifecycle();
+    }
+
+    _syncAudioSession() {
+      try {
+        if ("audioSession" in navigator && navigator.audioSession) {
+          navigator.audioSession.type = this.enabled ? "playback" : "ambient";
+        }
+      } catch (_) {}
+    }
+
+    _bindLifecycle() {
+      const unlockOnce = () => {
+        if (!this.enabled) return;
+        this._ensure();
+      };
+      for (const evt of ["pointerup", "touchend", "click"]) {
+        window.addEventListener(evt, unlockOnce, { passive: true });
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (
+          document.visibilityState === "visible" &&
+          this.enabled &&
+          this.ctx &&
+          this.ctx.state !== "running"
+        ) {
+          this._syncAudioSession();
+          this.ctx.resume().catch(() => {});
+        }
+      });
     }
 
     _ensure() {
       if (!this.enabled) return false;
       try {
+        this._syncAudioSession();
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return false;
@@ -50,8 +81,9 @@
           }
           this.noiseBuffer = buf;
         }
-        if (this.ctx.state === "suspended") {
-          this.ctx.resume();
+        // Covers both "suspended" and iOS Safari WebKit "interrupted" after switching back from WhatsApp
+        if (this.ctx.state !== "running") {
+          this.ctx.resume().catch(() => {});
         }
         return true;
       } catch (_) {
@@ -61,10 +93,13 @@
 
     setEnabled(flag) {
       this.enabled = Boolean(flag);
+      this._syncAudioSession();
       if (!this.enabled && this.ctx && this.ctx.state === "running") {
-        // Keep context ready, silence smoothly
         this.master.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04);
       } else if (this.enabled && this.ctx && this.master) {
+        if (this.ctx.state !== "running") {
+          this.ctx.resume().catch(() => {});
+        }
         this.master.gain.setTargetAtTime(0.72, this.ctx.currentTime, 0.04);
       }
     }
@@ -114,6 +149,48 @@
       if (shimmer && this.noiseBuffer) {
         this._playSoftCrackle(now + 0.05, 0.018, 0.38);
       }
+    }
+
+    playCheer() {
+      if (!this._ensure()) return;
+      // Crystal champagne glass clink
+      const notes = [1318.51, 1760.0, 2349.32];
+      notes.forEach((freq, idx) => {
+        const now = this.ctx.currentTime + idx * 0.045;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(idx === 0 ? 0.05 : 0.032, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+        osc.connect(g);
+        g.connect(this.master);
+        g.connect(this.delayBus);
+        osc.start(now);
+        osc.stop(now + 0.9);
+      });
+    }
+
+    playHug() {
+      if (!this._ensure()) return;
+      // Warm gentle chord swell
+      const freqs = [293.66, 440.0, 587.33];
+      const now = this.ctx.currentTime;
+      freqs.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = idx === 1 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.038, now + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.65);
+        osc.connect(g);
+        g.connect(this.master);
+        g.connect(this.delayBus);
+        osc.start(now);
+        osc.stop(now + 1.7);
+      });
     }
 
     _playSoftCrackle(startTime, peakGain = 0.025, duration = 0.5) {
@@ -183,7 +260,6 @@
       g.connect(this.master);
       src.start(now, 0, 1.98);
 
-      // Gentle rising release chime
       setTimeout(() => this.playSpark(0.5, 0.28, false), 650);
     }
 
@@ -211,7 +287,6 @@
 
     playCampanada(bellNumber = 1) {
       if (!this._ensure()) return;
-      // Resonant Puerta del Sol bronze bell (C4/G3 partial structure)
       this._strikeBronze(392.0, 2.75, 0.12);
       if (bellNumber === 12) {
         setTimeout(() => this.playUnveilChord(), 420);

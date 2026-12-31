@@ -270,6 +270,62 @@
       </section>
     </main>
 
+    <!-- Native Accessible Live Edit Modal -->
+    <dialog id="edit-star-dialog" class="admin-dialog edit-dialog" aria-labelledby="edit-star-title">
+      <h1 id="edit-star-title" class="dialog-title">Editar estrella en vivo</h1>
+      <p class="dialog-desc" id="edit-star-slug-label"></p>
+      <form id="edit-star-form" class="edit-form">
+        <div class="edit-grid-2">
+          <div class="field-block">
+            <label class="field-label" for="edit-recipient">Destinatario (Para)</label>
+            <input type="text" id="edit-recipient" class="text-input" required maxlength="48" />
+          </div>
+          <div class="field-block">
+            <label class="field-label" for="edit-sender">Remitente (De)</label>
+            <input type="text" id="edit-sender" class="text-input" required maxlength="48" />
+          </div>
+        </div>
+
+        <div class="field-block">
+          <div class="edit-label-row">
+            <label class="field-label" for="edit-message">Dedicatoria</label>
+            <span class="slug-sub"><span id="edit-msg-count">0</span>/380</span>
+          </div>
+          <textarea id="edit-message" class="text-input edit-textarea" required minlength="3" maxlength="380"></textarea>
+        </div>
+
+        <div class="edit-grid-2">
+          <div class="field-block">
+            <label class="field-label" for="edit-palette">Color de constelación</label>
+            <select id="edit-palette" class="text-input">
+              <option value="gold">Oro Champán</option>
+              <option value="rose">Rosa Aurora</option>
+              <option value="cyan">Azul Egeo</option>
+              <option value="violet">Violeta Nébula</option>
+              <option value="emerald">Esmeralda</option>
+            </select>
+          </div>
+          <div class="edit-checks">
+            <label class="check-line">
+              <input type="checkbox" id="edit-is-public" />
+              <span>🌌 Visible en cielo público</span>
+            </label>
+            <label class="check-line">
+              <input type="checkbox" id="edit-unlock-midnight" />
+              <span>🕛 Sellada hasta las 00:00</span>
+            </label>
+          </div>
+        </div>
+
+        <p class="form-error" id="edit-star-error" role="alert"></p>
+
+        <div class="dialog-actions">
+          <button type="button" class="btn-chip" id="edit-cancel-btn">Cancelar</button>
+          <button type="submit" class="btn-save" id="edit-save-btn">Guardar cambios</button>
+        </div>
+      </form>
+    </dialog>
+
     <!-- Native Accessible Destructive Confirmation Modal -->
     <dialog id="confirm-delete-dialog" class="admin-dialog" aria-labelledby="confirm-delete-title">
       <h1 id="confirm-delete-title" class="dialog-title">¿Borrar esta estrella definitivamente?</h1>

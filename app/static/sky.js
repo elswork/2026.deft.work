@@ -22,6 +22,7 @@
 
       this.bgStars = [];
       this.communityStars = [];
+      this.starMap = new Map();
       this.focusedSlug = null;
       this.hoveredStar = null;
 
@@ -46,8 +47,8 @@
 
     _initResizeObserver() {
       const updateSize = () => {
-        this.width = window.innerWidth;
-        this.height = window.innerHeight;
+        this.width = this.canvas.clientWidth || window.innerWidth;
+        this.height = this.canvas.clientHeight || window.innerHeight;
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.canvas.width = Math.floor(this.width * this.dpr);
         this.canvas.height = Math.floor(this.height * this.dpr);
@@ -87,9 +88,56 @@
 
     setCommunityStars(stars, focusedSlug = null) {
       this.communityStars = Array.isArray(stars) ? stars : [];
+      this.starMap = new Map();
+      for (const s of this.communityStars) {
+        if (s && s.slug) this.starMap.set(s.slug, s);
+      }
       if (focusedSlug !== null) {
         this.focusedSlug = focusedSlug;
       }
+    }
+
+    highlightStar(star) {
+      if (!star) return;
+      this.focusedSlug = star.slug;
+      const sx = star.sky_x * this.width;
+      const sy = star.sky_y * this.height;
+      this.burst(sx, sy, star.palette || "gold", 1.15, "ring");
+      window.nightAudio?.playSpark(star.sky_x, star.sky_y, true);
+    }
+
+    launchShootingStarTo(star) {
+      if (!star) return;
+      const tx = star.sky_x * this.width;
+      const ty = star.sky_y * this.height;
+      if (this.reducedMotion) {
+        this.burst(tx, ty, star.palette || "gold", 1.0, "willow");
+        return;
+      }
+      const startX = Math.max(40, Math.min(this.width - 40, tx + (Math.random() - 0.5) * this.width * 0.42));
+      const startY = this.height * 0.96;
+      const ctrlX = (startX + tx) * 0.5 + (Math.random() - 0.5) * 140;
+      const ctrlY = Math.min(startY, ty) - 60;
+      const rgb = PALETTES[star.palette] || PALETTES.gold;
+
+      this.rockets.push({
+        startX,
+        startY,
+        ctrlX,
+        ctrlY,
+        tx,
+        ty,
+        x: startX,
+        y: startY,
+        px: startX,
+        py: startY,
+        rgb,
+        palette: star.palette || "gold",
+        skyX: star.sky_x,
+        skyY: star.sky_y,
+        startTime: performance.now(),
+        duration: 880
+      });
     }
 
     setWatermarkClock(mainText, labelText = "", emphasize = false) {
@@ -289,7 +337,6 @@
       octx.textAlign = "center";
       octx.textBaseline = "middle";
 
-      // Wrap up to 2 lines
       const words = text.split(/\s+/);
       const lines = [];
       let cur = "";
@@ -424,22 +471,24 @@
         ctx.restore();
       }
 
-      // Delicate constellation threads between nearby community stars
+      // 1) Delicate spatial constellation threads across physically nearby stars
       const cLen = this.communityStars.length;
+      const maxSpatialDist = cLen > 100 ? 132 : 165;
       for (let i = 0; i < cLen; i++) {
         const s1 = this.communityStars[i];
         const x1 = s1.sky_x * w;
         const y1 = s1.sky_y * h;
 
-        for (let j = i + 1; j < Math.min(cLen, i + 7); j++) {
+        for (let j = i + 1; j < cLen; j++) {
           const s2 = this.communityStars[j];
           const x2 = s2.sky_x * w;
           const y2 = s2.sky_y * h;
+          if (Math.abs(x1 - x2) > maxSpatialDist || Math.abs(y1 - y2) > maxSpatialDist) continue;
           const dist = Math.hypot(x1 - x2, y1 - y2);
-          if (dist < 175) {
-            const alpha = (1 - dist / 175) * 0.12;
+          if (dist < maxSpatialDist) {
+            const alpha = (1 - dist / maxSpatialDist) * 0.1;
             ctx.strokeStyle = `rgba(224, 214, 185, ${alpha})`;
-            ctx.lineWidth = 0.8;
+            ctx.lineWidth = 0.75;
             ctx.beginPath();
             ctx.moveTo(x1, y1);
             ctx.lineTo(x2, y2);
@@ -448,7 +497,100 @@
         }
       }
 
-      // Draw named community stars
+      // 2) Permanent Golden Genealogy Constellation Threads (mother -> daughter via parent_slug)
+      const activeSlug = this.hoveredStar?.slug || this.focusedSlug || null;
+      for (let i = 0; i < cLen; i++) {
+        const child = this.communityStars[i];
+        if (!child.parent_slug) continue;
+        const parent = this.starMap.get(child.parent_slug);
+        if (!parent) continue;
+
+        const x1 = parent.sky_x * w;
+        const y1 = parent.sky_y * h;
+        const x2 = child.sky_x * w;
+        const y2 = child.sky_y * h;
+        const dist = Math.hypot(x2 - x1, y2 - y1);
+        const curveLift = Math.min(48, Math.max(14, dist * 0.14));
+        const ctrlX = (x1 + x2) * 0.5;
+        const ctrlY = (y1 + y2) * 0.5 - curveLift;
+
+        const isRelatedActive =
+          activeSlug && (activeSlug === child.slug || activeSlug === parent.slug);
+
+        ctx.save();
+        ctx.strokeStyle = isRelatedActive
+          ? "rgba(255, 226, 150, 0.82)"
+          : "rgba(246, 204, 114, 0.34)";
+        ctx.lineWidth = isRelatedActive ? 1.85 : 1.15;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, x2, y2);
+        ctx.stroke();
+
+        // Subtle traveling spark along mother -> daughter bond
+        if (!this.reducedMotion) {
+          const t = ((now * 0.00038 + i * 0.27) % 1 + 1) % 1;
+          const omt = 1 - t;
+          const px = omt * omt * x1 + 2 * omt * t * ctrlX + t * t * x2;
+          const py = omt * omt * y1 + 2 * omt * t * ctrlY + t * t * y2;
+          ctx.fillStyle = isRelatedActive
+            ? "rgba(255, 248, 220, 0.95)"
+            : "rgba(246, 209, 126, 0.62)";
+          ctx.beginPath();
+          ctx.arc(px, py, isRelatedActive ? 2.3 : 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 3) Live Shooting Stars / Rockets arriving for newly lit community stars
+      for (let i = this.rockets.length - 1; i >= 0; i--) {
+        const rk = this.rockets[i];
+        const elapsed = now - rk.startTime;
+        const t = Math.min(1, elapsed / rk.duration);
+        const ease = 1 - Math.pow(1 - t, 2.2);
+        const omt = 1 - ease;
+
+        rk.px = rk.x;
+        rk.py = rk.y;
+        rk.x = omt * omt * rk.startX + 2 * omt * ease * rk.ctrlX + ease * ease * rk.tx;
+        rk.y = omt * omt * rk.startY + 2 * omt * ease * rk.ctrlY + ease * ease * rk.ty;
+
+        ctx.strokeStyle = `rgba(${rk.rgb[0]}, ${rk.rgb[1]}, ${rk.rgb[2]}, 0.88)`;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(rk.px, rk.py);
+        ctx.lineTo(rk.x, rk.y);
+        ctx.stroke();
+
+        this._drawFourPointStar(ctx, rk.x, rk.y, 6, 2, "rgba(255, 250, 236, 0.96)");
+
+        if (Math.random() < 0.75) {
+          this.particles.push({
+            x: rk.x,
+            y: rk.y,
+            px: rk.x,
+            py: rk.y,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.8 + 0.25,
+            rgb: rk.rgb,
+            size: 1.4,
+            life: 0.75,
+            decay: 0.032,
+            gravity: 0.015,
+            drag: 0.96,
+            trail: false
+          });
+        }
+
+        if (t >= 1) {
+          this.rockets.splice(i, 1);
+          this.burst(rk.tx, rk.ty, rk.palette, 1.2, "willow");
+          window.nightAudio?.playSpark(rk.skyX, rk.skyY, true);
+        }
+      }
+
+      // 4) Draw named community stars
       for (let i = 0; i < cLen; i++) {
         const s = this.communityStars[i];
         const sx = s.sky_x * w;
@@ -457,9 +599,9 @@
         const isFocused = this.focusedSlug && s.slug === this.focusedSlug;
         const isHovered = this.hoveredStar && s.slug === this.hoveredStar.slug;
         const pulse = this.reducedMotion ? 1 : 0.88 + Math.sin(now * 0.0024 + i * 1.7) * 0.16;
-        const baseR = (isFocused ? 6.5 : isHovered ? 5.6 : 3.7 + Math.min(2.2, (s.sparks || 1) * 0.05)) * pulse;
+        const energy = (s.sparks || 1) + (s.cheers || 0) * 1.3 + (s.hugs || 0) * 1.3;
+        const baseR = (isFocused ? 6.5 : isHovered ? 5.6 : 3.6 + Math.min(2.4, energy * 0.05)) * pulse;
 
-        // Soft halo
         ctx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${isFocused || isHovered ? 0.28 : 0.14})`;
         ctx.beginPath();
         ctx.arc(sx, sy, baseR * 2.7, 0, Math.PI * 2);
@@ -473,7 +615,7 @@
           ctx.stroke();
         }
 
-        this._drawFourPointStar(ctx, sx, sy, baseR * 1.55, baseR * 0.48, `rgba(255, 249, 232, 0.95)`);
+        this._drawFourPointStar(ctx, sx, sy, baseR * 1.55, baseR * 0.48, "rgba(255, 249, 232, 0.95)");
 
         if (isHovered || isFocused) {
           ctx.font = "600 12px system-ui, -apple-system, sans-serif";
@@ -568,7 +710,6 @@
       for (let i = this.embers.length - 1; i >= 0; i--) {
         const em = this.embers[i];
         if (now < em.igniteAt) {
-          // Pre-ignition glowing hot letter pixel
           const heat = Math.max(0, 1 - (em.igniteAt - now) / 420);
           const g = Math.floor(235 - heat * 55);
           const b = Math.floor(210 - heat * 140);
@@ -587,7 +728,6 @@
           continue;
         }
 
-        // Blackbody cooling: white-gold -> bright orange -> deep ember
         const l = em.life;
         const r = 255;
         const g = Math.floor(90 + l * 145);
@@ -603,8 +743,9 @@
 
     /**
      * Render a crisp 1080x1920 vertical PNG card for Instagram Stories / WhatsApp Status
+     * with dynamic font sizing, midnight lock privacy, exact /d/{slug} link, and Web Share API support.
      */
-    exportStoryCard(star, lang = "es") {
+    async exportStoryCard(star, lang = "es") {
       const W = 1080;
       const H = 1920;
       const c = document.createElement("canvas");
@@ -614,6 +755,8 @@
 
       const rgb = PALETTES[star.palette] || PALETTES.gold;
       const accentCss = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+      const isPastMidnight = Date.now() >= new Date(2027, 0, 1, 0, 0, 0).getTime();
+      const isLockedNow = Boolean(star.unlock_midnight) && !isPastMidnight;
 
       // Deep twilight vertical background
       const bg = g.createLinearGradient(0, 0, 0, H);
@@ -624,7 +767,7 @@
       g.fillRect(0, 0, W, H);
 
       // Soft celestial radial aura
-      const aura = g.createRadialGradient(W / 2, 470, 20, W / 2, 470, 440);
+      const aura = g.createRadialGradient(W / 2, 430, 20, W / 2, 430, 440);
       aura.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.24)`);
       aura.addColorStop(1, "rgba(12, 18, 41, 0)");
       g.fillStyle = aura;
@@ -669,28 +812,28 @@
       const numStr = String(star.number || 1).padStart(4, "0");
       const badge =
         lang === "en"
-          ? `✦  STAR #${numStr}  ·  NEW YEAR'S EVE 2026  ✦`
-          : `✦  ESTRELLA #${numStr}  ·  NOCHEVIEJA 2026  ✦`;
-      g.fillText(badge, W / 2, 154);
+          ? `✦  STAR #${numStr}  ·  ${isPastMidnight ? "NEW YEAR 2027" : "NEW YEAR'S EVE 2026"}  ✦`
+          : `✦  ESTRELLA #${numStr}  ·  ${isPastMidnight ? "AÑO NUEVO 2027" : "NOCHEVIEJA 2026"}  ✦`;
+      g.fillText(badge, W / 2, 148);
 
       // Astrolabe + custom constellation
       const cx = W / 2;
-      const cy = 440;
+      const cy = 408;
       g.strokeStyle = "rgba(243, 201, 105, 0.22)";
       g.lineWidth = 2;
       g.beginPath();
-      g.arc(cx, cy, 210, 0, Math.PI * 2);
+      g.arc(cx, cy, 195, 0, Math.PI * 2);
       g.stroke();
 
       g.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.35)`;
       g.beginPath();
-      g.arc(cx, cy, 148, 0, Math.PI * 2);
+      g.arc(cx, cy, 138, 0, Math.PI * 2);
       g.stroke();
 
       const pts = [];
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2 + rand() * 0.6;
-        const r = 55 + rand() * 125;
+        const r = 50 + rand() * 115;
         pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
       }
       g.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.62)`;
@@ -716,23 +859,47 @@
 
       // Recipient Title
       g.fillStyle = "#fffaf0";
-      g.font = "700 72px Georgia, serif";
+      g.font = "700 68px Georgia, serif";
       const recPrefix = lang === "en" ? "For " : "Para ";
-      const recLines = this._wrapCanvasText(g, `${recPrefix}${star.recipient}`, W - 220);
-      let y = 760;
+      const recLines = this._wrapCanvasText(g, `${recPrefix}${star.recipient}`, W - 210);
+      let y = 708;
       recLines.slice(0, 2).forEach((ln) => {
         g.fillText(ln, W / 2, y);
-        y += 84;
+        y += 80;
       });
 
-      // Message quote
-      y += 26;
-      g.fillStyle = "rgba(248, 244, 234, 0.95)";
-      g.font = "italic 42px Georgia, serif";
-      const msgLines = this._wrapCanvasText(g, `«${star.message}»`, W - 230);
-      msgLines.slice(0, 7).forEach((ln) => {
+      // Message quote (protect sealed midnight capsules + elastic font size so 380 chars never clip)
+      y += 22;
+      const displayMsg = isLockedNow
+        ? lang === "en"
+          ? "🔒 Midnight Capsule — Sealed until the clock strikes 00:00 · 2027"
+          : "🔒 Cápsula de medianoche — Sellada hasta que den las 00:00 · 2027"
+        : `«${star.message || ""}»`;
+
+      const tiers = [
+        { size: 42, lineH: 56, maxLines: 7 },
+        { size: 35, lineH: 47, maxLines: 9 },
+        { size: 29, lineH: 39, maxLines: 12 }
+      ];
+      let chosenTier = tiers[tiers.length - 1];
+      let msgLines = [];
+      for (const tier of tiers) {
+        g.font = `italic ${tier.size}px Georgia, serif`;
+        const wrapped = this._wrapCanvasText(g, displayMsg, W - 220);
+        msgLines = wrapped;
+        chosenTier = tier;
+        if (wrapped.length <= tier.maxLines) break;
+      }
+
+      g.fillStyle = isLockedNow ? "#ffe4a0" : "rgba(248, 244, 234, 0.95)";
+      g.font = `italic ${chosenTier.size}px Georgia, serif`;
+      const shownLines = msgLines.slice(0, chosenTier.maxLines);
+      if (msgLines.length > chosenTier.maxLines && shownLines.length > 0) {
+        shownLines[shownLines.length - 1] = shownLines[shownLines.length - 1].replace(/\.*$/, "") + "…";
+      }
+      shownLines.forEach((ln) => {
         g.fillText(ln, W / 2, y);
-        y += 58;
+        y += chosenTier.lineH;
       });
 
       // Sender
@@ -742,16 +909,16 @@
       g.fillText(`— ${star.sender}`, W / 2, y);
 
       // Augury card box near bottom
-      const boxY = Math.max(y + 70, 1430);
-      const boxH = 240;
+      const boxY = Math.min(1490, Math.max(y + 54, 1410));
+      const boxH = 236;
       g.fillStyle = "rgba(255, 255, 255, 0.05)";
       g.strokeStyle = "rgba(243, 201, 105, 0.34)";
       g.lineWidth = 2;
       g.beginPath();
       if (g.roundRect) {
-        g.roundRect(110, boxY, W - 220, boxH, 28);
+        g.roundRect(106, boxY, W - 212, boxH, 28);
       } else {
-        g.rect(110, boxY, W - 220, boxH);
+        g.rect(106, boxY, W - 212, boxH);
       }
       g.fill();
       g.stroke();
@@ -759,46 +926,114 @@
       g.fillStyle = "#f3c969";
       g.font = "700 23px system-ui, -apple-system, sans-serif";
       g.fillText(
-        lang === "en" ? "2027 AUGURY" : "AUGURIO PARA 2027",
+        lang === "en" ? "🔮  2027 AUGURY" : "🔮  AUGURIO PARA 2027",
         W / 2,
-        boxY + 54
+        boxY + 52
       );
 
       g.fillStyle = "#f6f1e3";
-      g.font = "italic 32px Georgia, serif";
-      const augLines = this._wrapCanvasText(g, star.augury || "", W - 300);
-      let ay = boxY + 108;
+      g.font = "italic 30px Georgia, serif";
+      const augLines = this._wrapCanvasText(g, star.augury || "", W - 280);
+      let ay = boxY + 104;
       augLines.slice(0, 3).forEach((ln) => {
         g.fillText(ln, W / 2, ay);
-        ay += 44;
+        ay += 42;
       });
 
-      // Footer domain
-      g.fillStyle = "rgba(232, 224, 204, 0.78)";
-      g.font = "600 28px system-ui, -apple-system, sans-serif";
-      g.fillText("✦  2026.deft.work  ·  2026 → 2027  ✦", W / 2, H - 108);
+      // Footer with exact star URL (/d/{slug})
+      const directPath = star.slug ? `2026.deft.work/d/${star.slug}` : "2026.deft.work";
+      g.fillStyle = "#f6cc72";
+      g.font = "700 29px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+      g.fillText(directPath, W / 2, H - 134);
 
-      const url = c.toDataURL("image/png");
+      g.fillStyle = "rgba(232, 224, 204, 0.72)";
+      g.font = "500 23px system-ui, -apple-system, sans-serif";
+      g.fillText(
+        lang === "en"
+          ? "✦  Light a star in the shared sky · 2026 → 2027  ✦"
+          : "✦  Enciende tu estrella en el cielo compartido · 2026 → 2027  ✦",
+        W / 2,
+        H - 92
+      );
+
+      const safeName = (star.recipient || "nochevieja")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "estrella";
+      const filename = `estrella-2027-${safeName}.png`;
+
+      const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
+      if (!blob) return;
+
+      // Prefer native mobile share sheet (WhatsApp Status, Instagram Stories, Save Image on iOS/Android)
+      if (typeof File !== "undefined" && navigator.canShare && navigator.share) {
+        try {
+          const file = new File([blob], filename, { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: lang === "en" ? `✦ A star for ${star.recipient}` : `✦ Una estrella para ${star.recipient}`,
+              text: `https://${directPath}`
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      // Desktop & fallback clean Blob URL download
+      const objUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `estrella-2027-${(star.recipient || "nochevieja").toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.png`;
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
     }
 
     _wrapCanvasText(ctx, text, maxWidth) {
-      const words = String(text || "").split(/\s+/);
+      const paragraphs = String(text || "").split(/\r?\n/);
       const lines = [];
-      let current = "";
-      for (const word of words) {
-        const candidate = current ? `${current} ${word}` : word;
-        if (ctx.measureText(candidate).width > maxWidth && current) {
-          lines.push(current);
-          current = word;
-        } else {
-          current = candidate;
+      for (const para of paragraphs) {
+        const words = para.trim().split(/\s+/).filter(Boolean);
+        if (!words.length) {
+          if (lines.length) lines.push("");
+          continue;
         }
+        let current = "";
+        for (const word of words) {
+          // Break single extra-long unbroken tokens safely
+          if (ctx.measureText(word).width > maxWidth) {
+            if (current) {
+              lines.push(current);
+              current = "";
+            }
+            let chunk = "";
+            for (const ch of word) {
+              if (ctx.measureText(chunk + ch).width > maxWidth && chunk) {
+                lines.push(chunk);
+                chunk = ch;
+              } else {
+                chunk += ch;
+              }
+            }
+            current = chunk;
+            continue;
+          }
+          const candidate = current ? `${current} ${word}` : word;
+          if (ctx.measureText(candidate).width > maxWidth && current) {
+            lines.push(current);
+            current = word;
+          } else {
+            current = candidate;
+          }
+        }
+        if (current) lines.push(current);
       }
-      if (current) lines.push(current);
       return lines;
     }
   }

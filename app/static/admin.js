@@ -53,6 +53,7 @@
   let autoRefresh = true;
   let refreshTimer = null;
   let pendingDeleteStar = null;
+  let pendingEditStar = null;
   let toastTimer = null;
 
   const PALETTE_NAMES = {
@@ -74,6 +75,16 @@
   const tableCountBadge = document.getElementById("table-count-badge");
   const toastEl = document.getElementById("admin-toast");
   const deleteDialog = document.getElementById("confirm-delete-dialog");
+  const editDialog = document.getElementById("edit-star-dialog");
+  const editForm = document.getElementById("edit-star-form");
+  const editRecipient = document.getElementById("edit-recipient");
+  const editSender = document.getElementById("edit-sender");
+  const editMessage = document.getElementById("edit-message");
+  const editPalette = document.getElementById("edit-palette");
+  const editIsPublic = document.getElementById("edit-is-public");
+  const editUnlockMidnight = document.getElementById("edit-unlock-midnight");
+  const editMsgCount = document.getElementById("edit-msg-count");
+  const editErrorEl = document.getElementById("edit-star-error");
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -103,7 +114,7 @@
 
     document.getElementById("kpi-total-views").textContent = String(k.total_views);
     document.getElementById("kpi-views-breakdown").textContent =
-      `${k.unveils} ceremonias abiertas · ${k.home_views} visitas humanas a portada`;
+      `${k.unveils} ceremonias · ${k.home_views} portada · 🔍 ${k.sky_searches || 0} búsquedas`;
 
     document.getElementById("kpi-og-previews").textContent = String(k.og_previews);
 
@@ -115,9 +126,10 @@
     document.getElementById("kpi-shares-breakdown").textContent =
       `WA: ${k.share_wa} · TG: ${k.share_tg} · Copias: ${k.share_copy} · Stories 9:16: ${k.story_downloads}`;
 
-    document.getElementById("kpi-rituals").textContent = String(k.bonfires + k.bells_played + k.total_sparks);
+    const totalReacts = k.total_reactions ?? k.total_sparks;
+    document.getElementById("kpi-rituals").textContent = String(k.bonfires + k.bells_played + totalReacts);
     document.getElementById("kpi-rituals-breakdown").textContent =
-      `✦ ${k.total_sparks} destellos · 🔥 ${k.bonfires} hogueras · 🔔 ${k.bells_played} campanadas · ⛶ ${k.ambient_activations} salón`;
+      `✦ ${k.total_sparks} · 🥂 ${k.total_cheers || 0} · ❤️ ${k.total_hugs || 0} · 🔥 ${k.bonfires} hogueras · 🔔 ${k.bells_played} uvas`;
   }
 
   // --- Hourly Activity Chart ---
@@ -325,7 +337,7 @@
             </td>
             <td class="msg-cell">${escapeHtml(s.message)}</td>
             <td>
-              👁 ${s.views} · ✦ ${s.sparks}${descendants}
+              👁 ${s.views} · ✦ ${s.sparks} · 🥂 ${s.cheers || 0} · ❤️ ${s.hugs || 0}${descendants}
             </td>
             <td>
               <span class="badge ${s.is_public ? "badge-public" : "badge-private"}">
@@ -336,6 +348,14 @@
             <td>${escapeHtml(s.created_label)}</td>
             <td>
               <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn-chip btn-mini"
+                  data-action="edit-star"
+                  data-slug="${escapeHtml(s.slug)}"
+                >
+                  Editar
+                </button>
                 <button
                   type="button"
                   class="btn-chip btn-mini"
@@ -405,7 +425,51 @@
   });
 
   refreshNowBtn?.addEventListener("click", () => {
-    loadOverview();
+    editMessage?.addEventListener("input", () => {
+    editMsgCount.textContent = String(editMessage.value.length);
+  });
+
+  document.getElementById("edit-cancel-btn")?.addEventListener("click", () => {
+    editDialog?.close();
+  });
+
+  editForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingEditStar) return;
+    const saveBtn = document.getElementById("edit-save-btn");
+    editErrorEl.textContent = "";
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Guardando…";
+    try {
+      const res = await fetch(`/api/admin/stars/${encodeURIComponent(pendingEditStar.slug)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: editRecipient.value.trim(),
+          sender: editSender.value.trim(),
+          message: editMessage.value.trim(),
+          palette: editPalette.value,
+          is_public: editIsPublic.checked,
+          unlock_midnight: editUnlockMidnight.checked
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "No se pudieron guardar los cambios.");
+      }
+      editDialog.close();
+      showToast(`✦ Estrella #${padNum(pendingEditStar.number)} actualizada (caché OG renovada).`);
+      pendingEditStar = null;
+      await loadOverview();
+    } catch (err) {
+      editErrorEl.textContent = err.message || "Error al guardar.";
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Guardar cambios";
+    }
+  });
+
+  loadOverview();
   });
 
   exportJsonBtn?.addEventListener("click", () => {
@@ -472,6 +536,22 @@
       return;
     }
 
+    if (action === "edit-star" && editDialog) {
+      pendingEditStar = star;
+      document.getElementById("edit-star-slug-label").textContent =
+        `Estrella #${padNum(star.number)} · /d/${star.slug} (el enlace se mantiene intacto)`;
+      editRecipient.value = star.recipient;
+      editSender.value = star.sender;
+      editMessage.value = star.message;
+      editMsgCount.textContent = String(star.message.length);
+      editPalette.value = star.palette || "gold";
+      editIsPublic.checked = Boolean(star.is_public);
+      editUnlockMidnight.checked = Boolean(star.unlock_midnight);
+      editErrorEl.textContent = "";
+      editDialog.showModal();
+      return;
+    }
+
     if (action === "delete-star" && deleteDialog) {
       pendingDeleteStar = star;
       document.getElementById("confirm-delete-summary").textContent =
@@ -498,6 +578,50 @@
       await loadOverview();
     } catch (err) {
       showToast(err.message || "Error al eliminar.");
+    }
+  });
+
+  editMessage?.addEventListener("input", () => {
+    editMsgCount.textContent = String(editMessage.value.length);
+  });
+
+  document.getElementById("edit-cancel-btn")?.addEventListener("click", () => {
+    editDialog?.close();
+  });
+
+  editForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingEditStar) return;
+    const saveBtn = document.getElementById("edit-save-btn");
+    editErrorEl.textContent = "";
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Guardando…";
+    try {
+      const res = await fetch(`/api/admin/stars/${encodeURIComponent(pendingEditStar.slug)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          recipient: editRecipient.value.trim(),
+          sender: editSender.value.trim(),
+          message: editMessage.value.trim(),
+          palette: editPalette.value,
+          is_public: editIsPublic.checked,
+          unlock_midnight: editUnlockMidnight.checked
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "No se pudieron guardar los cambios.");
+      }
+      editDialog.close();
+      showToast(`✦ Estrella #${padNum(pendingEditStar.number)} actualizada (caché OG renovada).`);
+      pendingEditStar = null;
+      await loadOverview();
+    } catch (err) {
+      editErrorEl.textContent = err.message || "Error al guardar.";
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Guardar cambios";
     }
   });
 

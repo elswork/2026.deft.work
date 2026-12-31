@@ -171,6 +171,15 @@ button.chrome-pill:active {
   font-weight: 600;
 }
 
+.stars-explore-pill {
+  border-color: rgba(94, 234, 212, 0.28);
+}
+
+.explore-magnifier {
+  font-size: 0.76rem;
+  opacity: 0.78;
+}
+
 .brand-star {
   color: var(--gold);
   font-size: 0.95rem;
@@ -300,7 +309,7 @@ button.chrome-pill[aria-pressed="true"]#ambient-btn {
   cursor: pointer;
 }
 
-/* Center Stage */
+/* Center Stage: let sky clicks pass through empty sides around cards */
 .stage-center {
   flex: 1;
   min-height: 0;
@@ -310,11 +319,6 @@ button.chrome-pill[aria-pressed="true"]#ambient-btn {
   padding: 10px 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  pointer-events: auto;
-}
-
-/* Let sky clicks pass through empty areas of stage-center */
-.stage-center:not(:has(.unveil-box:not([hidden]), .dedication-card:not([hidden]))) {
   pointer-events: none;
 }
 
@@ -515,20 +519,48 @@ button.chrome-pill[aria-pressed="true"]#ambient-btn {
   font-weight: 700;
 }
 
+.reactions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .spark-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-block-size: 32px;
-  padding: 4px 12px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
   background: rgba(243, 201, 105, 0.12);
   border: 1px solid rgba(243, 201, 105, 0.35);
   color: var(--gold-bright);
-  font-size: 0.8rem;
+  font-size: 0.79rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.18s ease, transform 0.15s ease;
+  text-decoration: none;
+  transition: background 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+}
+
+.spark-pill-btn.reaction-cheer {
+  background: rgba(132, 222, 255, 0.11);
+  border-color: rgba(132, 222, 255, 0.34);
+  color: #dff6ff;
+}
+
+.spark-pill-btn.reaction-cheer:hover {
+  background: rgba(132, 222, 255, 0.22);
+}
+
+.spark-pill-btn.reaction-hug {
+  background: rgba(250, 162, 192, 0.12);
+  border-color: rgba(250, 162, 192, 0.36);
+  color: #ffe2ec;
+}
+
+.spark-pill-btn.reaction-hug:hover {
+  background: rgba(250, 162, 192, 0.24);
 }
 
 .spark-pill-btn:hover {
@@ -685,11 +717,32 @@ button.chrome-pill[aria-pressed="true"]#ambient-btn {
 
 .star-peek-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+
+.peek-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.peek-react-btn {
+  min-block-size: 29px;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+}
+
+.peek-open-link {
+  min-block-size: 29px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  background: rgba(243, 201, 105, 0.2);
 }
 
 /* Primary & Secondary Action Buttons */
@@ -953,9 +1006,20 @@ dialog.nv-dialog::backdrop {
   border: 1px solid rgba(255, 255, 255, 0.16);
   color: var(--text-main);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.45;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.compose-lineage-hint {
+  padding: 9px 13px;
+  margin-block-end: 12px;
+  border-radius: 12px;
+  background: rgba(142, 238, 196, 0.1);
+  border: 1px solid rgba(142, 238, 196, 0.34);
+  color: #c8fae4;
+  font-size: 0.82rem;
+  line-height: 1.38;
 }
 
 .nv-textarea {
@@ -1113,9 +1177,108 @@ dialog.nv-dialog::backdrop {
 .share-url-input {
   flex: 1;
   min-width: 0;
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: var(--gold-bright);
+}
+
+/* Star Explorer & Search Modal */
+.explore-controls {
+  margin-block-end: 12px;
+}
+
+.explore-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-block-size: min(410px, 52dvh);
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+
+.explore-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(6, 9, 22, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.explore-item:hover {
+  border-color: rgba(243, 201, 105, 0.36);
+}
+
+.explore-item-main {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.explore-item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.explore-num {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.explore-names {
+  color: #fffaf0;
+}
+
+.explore-sender {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.explore-preview {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.84rem;
+  color: rgba(240, 236, 226, 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.explore-meta {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.explore-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.btn-explore-mini {
+  min-block-size: 33px;
+  padding: 5px 11px;
+  font-size: 0.77rem;
+}
+
+.explore-empty {
+  padding: 20px 14px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
 }
 
 .copy-wrap {
